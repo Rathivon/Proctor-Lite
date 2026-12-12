@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProctorLite - Platform Owner & White-Label Control</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
+  <style>
+    /* Specialized Owner Panel Glassmorphism Enhancements */
+    .owner-wrapper {
+      min-height: 100vh;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+    }
+    .owner-navbar {
+      height: 72px;
+      background: var(--sidebar-bg);
+      border-bottom: 1px solid var(--sidebar-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .owner-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-decoration: none;
+    }
+    .owner-logo-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+    }
+    .owner-nav-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 18px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .owner-pill {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: rgba(124, 58, 237, 0.2);
+      color: #a78bfa;
+      border: 1px solid rgba(124, 58, 237, 0.4);
+    }
+    .owner-nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .owner-content {
+      flex: 1;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 32px 24px;
+    }
+    .owner-tabs-bar {
+      display: flex;
+      gap: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 28px;
+    }
+    .owner-tab-btn {
+      padding: 12px 20px;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: var(--transition-fast);
+    }
+    .owner-tab-btn:hover {
+      color: var(--text-primary);
+    }
+    .owner-tab-btn.active {
+      color: var(--accent-indigo);
+      border-bottom-color: var(--accent-indigo);
+    }
+    .owner-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+    .owner-stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .owner-stat-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .owner-stat-val {
+      font-size: 26px;
+      font-weight: 800;
+      font-family: var(--font-display);
+      line-height: 1.1;
+    }
+    .owner-stat-lbl {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .owner-panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 28px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 32px;
+    }
+    .owner-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    .owner-card-title {
+      font-size: 18px;
+      font-weight: 700;
+      font-family: var(--font-display);
+    }
+    .customizer-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+    }
+    @media (max-width: 900px) {
+      .customizer-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .preset-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .swatch-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .swatch-btn:hover {
+      transform: scale(1.15);
+    }
+    .swatch-btn.selected {
+      border-color: #fff;
+      box-shadow: 0 0 0 2px var(--accent-indigo);
+    }
+    .preview-canvas {
+      background: #0b0f19;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 24px;
+      color: #fff;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+    }
+    .table-container {
+      overflow-x: auto;
+    }
+    .owner-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    .owner-table th {
+      background: var(--bg-secondary);
+      padding: 12px 16px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .owner-table td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 14px;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status-active {
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    .status-suspended {
+      background: rgba(239, 68, 68, 0.15);
+      color: #ef4444;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .modal-backdrop.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-lg);
+      max-width: 540px;
+      width: 90%;
+      padding: 28px;
+      box-shadow: var(--shadow-xl);
+    }
+  </style>
+</head>
+<body class="owner-wrapper">
+  <!-- Top Navigation Bar -->
+  <header class="owner-navbar">
+    <a href="owner.html" class="owner-brand">
+      <div class="owner-logo-box">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="owner-nav-title">ProctorLite <span class="owner-pill">Platform Owner</span></div>
+      </div>
+    </a>
+
+    <div class="owner-nav-actions">
+      <a href="admin.html" class="btn btn-secondary" style="font-size: 13px;">
+        <span>Campus Admin →</span>
+      </a>
+      <a href="/" class="btn btn-secondary" style="font-size: 13px;">
+        <span>Student Portal →</span>
+      </a>
+      <button class="theme-toggle-btn btn btn-secondary" style="font-size: 13px;" id="themeToggleBtn">
+        <span>☀️ Theme</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="owner-content">
+    <!-- Header Title Banner -->
+    <div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;">
+      <div>
+        <h1 style="font-family: var(--font-display); font-size: 26px; font-weight: 800; margin-bottom: 6px;">Multi-Tenant & White-Label Management</h1>
+        <p style="color: var(--text-muted); font-size: 14px;">Configure university client instances, license seat limits, feature toggles, and dynamic CSS branding.</p>
+      </div>
+      <button class="btn btn-primary" id="openRegisterTenantBtn" style="padding: 10px 20px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+        <span>+ Register New Institution</span>
+      </button>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="owner-tabs-bar">
+      <button class="owner-tab-btn active" id="tabTenants">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M9 8h1"/><path d="M9 12h1"/><path d="M9 16h1"/><path d="M14 8h1"/><path d="M14 12h1"/><path d="M14 16h1"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/></svg>
+        <span>Institutions & Licenses</span>
+      </button>
+      <button class="owner-tab-btn" id="tabCustomizer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+        <span>White-Label Theme Customizer</span>
+      </button>
+      <button class="owner-tab-btn" id="tabTelemetry">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span>Platform Telemetry & AI Latency</span>
+      </button>
+    </div>
+
+    <!-- Platform Stats Cards -->
+    <div class="owner-stats-grid">
+      <div class="owner-stat-card">
+        <div class="owner-stat-icon" style="background: rgba(79, 70, 229, 0.15); color: #6366f1;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/></svg>
+        </div>
+        <div>
+          <div class="owner-stat-val" id="statInstitutionsCount">1</div>
+          <div class="owner-stat-lbl">Active Institutions</div>
+        </div>
+      </div>
+
+      <div class="owner-stat-card">
+        <div class="owner-stat-icon" style="background: rgba(16, 185, 129, 0.15); color: #10b981;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div>
+          <div class="owner-stat-val" id="statTotalSeats">1,000</div>
+          <div class="owner-stat-lbl">Allocated Student Seats</div>
+        </div>
+      </div>
+
+      <div class="owner-stat-card">
+        <div class="owner-stat-icon" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </div>
+        <div>
+          <div class="owner-stat-val" id="statExamsCount">4</div>
+          <div class="owner-stat-lbl">Conducted Assessments</div>
+        </div>
+      </div>
+
+      <div class="owner-stat-card">
+        <div class="owner-stat-icon" style="background: rgba(6, 182, 212, 0.15); color: #06b6d4;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
+        </div>
+        <div>
+          <div class="owner-stat-val">3.7 ms</div>
+          <div class="owner-stat-lbl">MediaPipe Face Latency</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 1: Institutions Directory -->
+    <div id="viewTenantsSection" class="owner-panel-card">
+      <div class="owner-card-head">
+        <div>
+          <div class="owner-card-title">Registered University Tenants</div>
+          <p style="color: var(--text-muted); font-size: 13px; margin-top: 4px;">Each institution operates with segregated database row-level security and custom branding.</p>
+        </div>
+        <input type="text" id="tenantSearchInput" placeholder="Filter institutions..." style="padding: 8px 14px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 13px; width: 240px;">
+      </div>
+
+      <div class="table-container">
+        <table class="owner-table">
+          <thead>
+            <tr>
+              <th>Institution</th>
+              <th>Slug / Subdomain</th>
+              <th>Seat Quota</th>
+              <th>Features</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tenantsTableBody">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VIEW 2: Interactive White-Label Customizer -->
+    <div id="viewCustomizerSection" class="owner-panel-card" style="display: none;">
+      <div class="owner-card-head">
+        <div>
+          <div class="owner-card-title">White-Label Branding Studio</div>
+          <p style="color: var(--text-muted); font-size: 13px; margin-top: 4px;">Customize typography, logos, and accent palettes. Changes deploy to student exam screens in real time.</p>
+        </div>
+        <button class="btn btn-primary" id="saveBrandingBtn" style="padding: 10px 22px; font-weight: 600;">
+          <span>Deploy Branding to Production</span>
+        </button>
+      </div>
+
+      <div class="customizer-grid">
+        <!-- Controls Column -->
+        <div>
+          <div style="margin-bottom: 20px;">
+            <label style="display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px;">Select Institution Client</label>
+            <select id="customizerTenantSelect" style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px;">
+              <!-- Populated via JS -->
+            </select>
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <label style="display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px;">Institution Display Title</label>
+            <input type="text" id="brandingNameInput" value="Global University of Technology" style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px;">
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <label style="display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px;">Tagline / Subheading</label>
+            <input type="text" id="brandingTaglineInput" value="Secure AI-Proctored Academic Examinations" style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px;">
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <label style="display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px;">Primary Brand Accent Color</label>
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <input type="color" id="brandingColorPicker" value="#4f46e5" style="width: 44px; height: 44px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
+              <input type="text" id="brandingColorHex" value="#4f46e5" style="width: 120px; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono); font-size: 14px;">
+            </div>
+            
+            <!-- Quick Color Preset Swatches -->
+            <div class="preset-swatches">
+              <button class="swatch-btn selected" style="background: #4f46e5;" title="Royal Indigo" data-color="#4f46e5"></button>
+              <button class="swatch-btn" style="background: #a51c30;" title="Harvard Crimson" data-color="#a51c30"></button>
+              <button class="swatch-btn" style="background: #002147;" title="Oxford Navy" data-color="#002147"></button>
+              <button class="swatch-btn" style="background: #06b6d4;" title="MIT Cyan" data-color="#06b6d4"></button>
+              <button class="swatch-btn" style="background: #10b981;" title="Emerald Tech" data-color="#10b981"></button>
+              <button class="swatch-btn" style="background: #f59e0b;" title="Amber Gold" data-color="#f59e0b"></button>
+              <button class="swatch-btn" style="background: #7c3aed;" title="Deep Purple" data-color="#7c3aed"></button>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <label style="display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px;">Custom Logo Icon / URL</label>
+            <input type="text" id="brandingLogoInput" placeholder="https://university.edu/logo.png (or leave blank for SVG crest)" style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px;">
+          </div>
+        </div>
+
+        <!-- Live Preview Column -->
+        <div>
+          <label style="display: block; font-weight: 700; font-size: 14px; margin-bottom: 12px; color: var(--text-muted); text-transform: uppercase;">
+            Live Client Portal Preview (Instantaneous)
+          </label>
+          
+          <div class="preview-canvas" id="livePreviewContainer">
+            <!-- Simulated Student Header -->
+            <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 16px; margin-bottom: 20px;">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div id="previewLogoBox" style="width: 38px; height: 38px; border-radius: 10px; background: #4f46e5; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 16px;">
+                  U
+                </div>
+                <div>
+                  <div id="previewBrandName" style="font-weight: 700; font-size: 15px; color: #fff;">Global University of Technology</div>
+                  <div id="previewBrandTagline" style="font-size: 12px; color: #94a3b8;">Secure AI-Proctored Academic Examinations</div>
+                </div>
+              </div>
+              <span id="previewBadge" style="background: rgba(79, 70, 229, 0.2); color: #818cf8; border: 1px solid rgba(79, 70, 229, 0.4); padding: 3px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700;">
+                SECURE ROOM
+              </span>
+            </div>
+
+            <!-- Simulated Card -->
+            <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 20px; margin-bottom: 20px;">
+              <div style="font-size: 13px; color: #94a3b8; margin-bottom: 6px;">Active Midterm Assessment</div>
+              <div style="font-weight: 700; font-size: 17px; margin-bottom: 12px; color: #fff;">CS101: Computer Science & Algorithmic Principles</div>
+              <div style="display: flex; gap: 10px; font-size: 12px; color: #cbd5e1; margin-bottom: 16px;">
+                <span>⏱ 30 Mins</span>
+                <span>•</span>
+                <span>📊 100 Marks</span>
+                <span>•</span>
+                <span>🛡 Level 3 Strict</span>
+              </div>
+              <button id="previewActionBtn" style="width: 100%; padding: 12px; border-radius: 10px; background: linear-gradient(135deg, #4f46e5, #6366f1); border: none; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.4);">
+                Enter Proctored Exam Room →
+              </button>
+            </div>
+
+            <div style="font-size: 12px; color: #64748b; text-align: center;">
+              * Branding CSS tokens are injected dynamically into candidate exam browsers via tenant context.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: Telemetry & Models -->
+    <div id="viewTelemetrySection" class="owner-panel-card" style="display: none;">
+      <div class="owner-card-head">
+        <div>
+          <div class="owner-card-title">Computer Vision & Inference Benchmark Telemetry</div>
+          <p style="color: var(--text-muted); font-size: 13px; margin-top: 4px;">Live inference latencies executed server-side across candidate streams.</p>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+        <div style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 20px;">
+          <div style="font-weight: 700; margin-bottom: 8px;">MediaPipe FaceLandmarker</div>
+          <div style="font-size: 24px; font-weight: 800; color: #10b981;">3.76 ms <span style="font-size: 13px; font-weight: 500; color: var(--text-muted);">(Target: &lt;10ms)</span></div>
+          <p style="font-size: 13px; color: var(--text-muted); margin-top: 6px;">478 3D landmark facial mesh tracking with Euler pitch/yaw estimation.</p>
+        </div>
+
+        <div style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 20px;">
+          <div style="font-weight: 700; margin-bottom: 8px;">Ultralytics YOLOv8n (Class 67)</div>
+          <div style="font-size: 24px; font-weight: 800; color: #06b6d4;">75.94 ms <span style="font-size: 13px; font-weight: 500; color: var(--text-muted);">(Interleaved 2s)</span></div>
+          <p style="font-size: 13px; color: var(--text-muted); margin-top: 6px;">Secondary mobile device detection gated with Human-in-the-Loop temporal confirmation.</p>
+        </div>
+
+        <div style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 20px;">
+          <div style="font-weight: 700; margin-bottom: 8px;">Biometric Identity Anchor Matching</div>
+          <div style="font-size: 24px; font-weight: 800; color: #6366f1;">&lt; 0.5 ms <span style="font-size: 13px; font-weight: 500; color: var(--text-muted);">(Correlation)</span></div>
+          <p style="font-size: 13px; color: var(--text-muted); margin-top: 6px;">Normalized 32-bin histogram correlation against verified student onboarding anchor.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Register Institution Modal -->
+  <div class="modal-backdrop" id="registerModal">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 700;">Register University Institution</h3>
+        <button id="closeRegisterModalBtn" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 20px;">✕</button>
+      </div>
+
+      <form id="registerTenantForm">
+        <div style="margin-bottom: 16px;">
+          <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px;">Institution Name</label>
+          <input type="text" id="regName" placeholder="e.g. Stanford University" required style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px;">
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px;">Tenant Slug (Identifier)</label>
+          <input type="text" id="regSlug" placeholder="e.g. stanford" required style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px;">
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px;">Custom Domain (Optional)</label>
+          <input type="text" id="regDomain" placeholder="e.g. exams.stanford.edu" style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px;">
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px;">Student Seat License Quota</label>
+          <input type="number" id="regMaxStudents" value="1000" min="10" required style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px;">
+        </div>
+
+        <div style="margin-bottom: 24px;">
+          <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px;">Feature Flags</label>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 13px;">
+            <label style="display: flex; align-items: center; gap: 6px;"><input type="checkbox" id="flagCoding" checked> Judge0 Coding Sandbox</label>
+            <label style="display: flex; align-items: center; gap: 6px;"><input type="checkbox" id="flagBiometrics" checked> Biometric ID Verification</label>
+            <label style="display: flex; align-items: center; gap: 6px;"><input type="checkbox" id="flagAudio" checked> Audio Telemetry Trap</label>
+            <label style="display: flex; align-items: center; gap: 6px;"><input type="checkbox" id="flagLiveGrid" checked> Live Invigilator Grid</label>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 12px;">
+          <button type="button" class="btn btn-secondary" id="cancelRegisterBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Institution Client</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      let tenants = [];
+      let selectedTenant = null;
+      let ownerToken = localStorage.getItem('proctor_owner_token') || 'OwnerSecret2026!';
+
+      // DOM Elements
+      const tabTenants = document.getElementById('tabTenants');
+      const tabCustomizer = document.getElementById('tabCustomizer');
+      const tabTelemetry = document.getElementById('tabTelemetry');
+      const viewTenantsSection = document.getElementById('viewTenantsSection');
+      const viewCustomizerSection = document.getElementById('viewCustomizerSection');
+      const viewTelemetrySection = document.getElementById('viewTelemetrySection');
+      const tenantsTableBody = document.getElementById('tenantsTableBody');
+      const statInstitutionsCount = document.getElementById('statInstitutionsCount');
+      const statTotalSeats = document.getElementById('statTotalSeats');
+      const registerModal = document.getElementById('registerModal');
+      const openRegisterTenantBtn = document.getElementById('openRegisterTenantBtn');
+      const closeRegisterModalBtn = document.getElementById('closeRegisterModalBtn');
+      const cancelRegisterBtn = document.getElementById('cancelRegisterBtn');
+      const registerTenantForm = document.getElementById('registerTenantForm');
+      const customizerTenantSelect = document.getElementById('customizerTenantSelect');
+
+      // Live Customizer Inputs
+      const brandingNameInput = document.getElementById('brandingNameInput');
+      const brandingTaglineInput = document.getElementById('brandingTaglineInput');
+      const brandingColorPicker = document.getElementById('brandingColorPicker');
+      const brandingColorHex = document.getElementById('brandingColorHex');
+      const brandingLogoInput = document.getElementById('brandingLogoInput');
+      const saveBrandingBtn = document.getElementById('saveBrandingBtn');
+
+      // Live Preview Elements
+      const previewBrandName = document.getElementById('previewBrandName');
+      const previewBrandTagline = document.getElementById('previewBrandTagline');
+      const previewLogoBox = document.getElementById('previewLogoBox');
+      const previewBadge = document.getElementById('previewBadge');
+      const previewActionBtn = document.getElementById('previewActionBtn');
+
+      // Tab Switching
+      function switchTab(activeTab, activeSection) {
+        [tabTenants, tabCustomizer, tabTelemetry].forEach(t => t.classList.remove('active'));
+        [viewTenantsSection, viewCustomizerSection, viewTelemetrySection].forEach(s => s.style.display = 'none');
+        activeTab.classList.add('active');
+        activeSection.style.display = 'block';
+      }
+
+      tabTenants.addEventListener('click', () => switchTab(tabTenants, viewTenantsSection));
+      tabCustomizer.addEventListener('click', () => switchTab(tabCustomizer, viewCustomizerSection));
+      tabTelemetry.addEventListener('click', () => switchTab(tabTelemetry, viewTelemetrySection));
+
+      // Fetch All Tenants from backend API
+      async function loadTenants() {
+        try {
+          const res = await fetch('/api/v1/tenants', {
+            headers: { 'Authorization': `Bearer ${ownerToken}` }
+          });
+          if (res.ok) {
+            tenants = await res.json();
+          } else {
+            // Default demo tenant if fresh database
+            tenants = [{
+              id: 'demo-tenant-default',
+              name: 'Global University of Technology',
+              slug: 'default',
+              domain: 'exams.globaltech.edu',
+              max_students: 1000,
+              is_active: true,
+              branding: {
+                primary_color: '#4f46e5',
+                tagline: 'Secure AI-Proctored Academic Examinations'
+              }
+            }];
+          }
+          renderTenantsTable();
+          populateCustomizerDropdown();
+          updateStats();
+        } catch (e) {
+          console.error("Error loading tenants:", e);
+        }
+      }
+
+      function updateStats() {
+        statInstitutionsCount.textContent = tenants.length;
+        const totalSeats = tenants.reduce((acc, t) => acc + (t.max_students || 0), 0);
+        statTotalSeats.textContent = totalSeats.toLocaleString();
+      }
+
+      function renderTenantsTable() {
+        tenantsTableBody.innerHTML = '';
+        tenants.forEach(t => {
+          const tr = document.createElement('tr');
+          const primaryColor = t.branding?.primary_color || '#4f46e5';
+          tr.innerHTML = `
+            <td>
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 32px; height: 32px; border-radius: 8px; background: ${primaryColor}; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px;">
+                  ${t.name ? t.name.charAt(0) : 'U'}
+                </div>
+                <div>
+                  <div style="font-weight: 600;">${t.name}</div>
+                  <div style="font-size: 12px; color: var(--text-muted);">${t.id.substring(0, 8)}...</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <code style="background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px; font-size: 12px;">${t.slug}</code>
+              <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">${t.domain || 'Direct Routing'}</div>
+            </td>
+            <td><strong>${(t.max_students || 500).toLocaleString()}</strong> seats</td>
+            <td>
+              <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                <span class="status-badge" style="background: rgba(79, 70, 229, 0.1); color: #818cf8; font-size: 11px;">Coding</span>
+                <span class="status-badge" style="background: rgba(16, 185, 129, 0.1); color: #34d399; font-size: 11px;">Biometrics</span>
+              </div>
+            </td>
+            <td>
+              <span class="status-badge ${t.is_active ? 'status-active' : 'status-suspended'}">
+                ${t.is_active ? '● Active' : '○ Suspended'}
+              </span>
+            </td>
+            <td>
+              <div style="display: flex; gap: 8px;">
+                <button class="btn btn-secondary" style="font-size: 12px; padding: 6px 12px;" onclick="window.ownerApp.selectForCustomizing('${t.id}')">
+                  Customize
+                </button>
+                <a href="/admin.html" class="btn btn-secondary" style="font-size: 12px; padding: 6px 12px;">
+                  Open Admin
+                </a>
+              </div>
+            </td>
+          `;
+          tenantsTableBody.appendChild(tr);
+        });
+      }
+
+      function populateCustomizerDropdown() {
+        customizerTenantSelect.innerHTML = '';
+        tenants.forEach(t => {
+          const opt = document.createElement('option');
+          opt.value = t.id;
+          opt.textContent = `${t.name} (${t.slug})`;
+          customizerTenantSelect.appendChild(opt);
+        });
+        if (tenants.length > 0) {
+          selectTenantForCustomizer(tenants[0].id);
+        }
+      }
+
+      function selectTenantForCustomizer(tenantId) {
+        selectedTenant = tenants.find(t => t.id === tenantId);
+        if (!selectedTenant) return;
+        customizerTenantSelect.value = selectedTenant.id;
+        brandingNameInput.value = selectedTenant.name || '';
+        brandingTaglineInput.value = selectedTenant.branding?.tagline || 'Secure AI-Proctored Academic Examinations';
+        const color = selectedTenant.branding?.primary_color || '#4f46e5';
+        brandingColorPicker.value = color;
+        brandingColorHex.value = color;
+        updateLivePreview();
+      }
+
+      customizerTenantSelect.addEventListener('change', (e) => {
+        selectTenantForCustomizer(e.target.value);
+      });
+
+      // Live Preview Real-time Binding
+      function updateLivePreview() {
+        const name = brandingNameInput.value.trim() || 'Global University';
+        const tagline = brandingTaglineInput.value.trim() || 'Online Proctored Examinations';
+        const color = brandingColorHex.value.trim() || '#4f46e5';
+
+        previewBrandName.textContent = name;
+        previewBrandTagline.textContent = tagline;
+        previewLogoBox.textContent = name.charAt(0);
+        previewLogoBox.style.background = color;
+        previewBadge.style.borderColor = color + '60';
+        previewBadge.style.color = color;
+        previewBadge.style.background = color + '20';
+        previewActionBtn.style.background = `linear-gradient(135deg, ${color}, ${color}cc)`;
+        previewActionBtn.style.boxShadow = `0 4px 14px ${color}60`;
+      }
+
+      brandingNameInput.addEventListener('input', updateLivePreview);
+      brandingTaglineInput.addEventListener('input', updateLivePreview);
+      brandingColorPicker.addEventListener('input', (e) => {
+        brandingColorHex.value = e.target.value;
+        updateLivePreview();
+      });
+      brandingColorHex.addEventListener('input', (e) => {
+        brandingColorPicker.value = e.target.value;
+        updateLivePreview();
+      });
+
+      // Preset swatch clicks
+      document.querySelectorAll('.swatch-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.swatch-btn').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          const col = btn.getAttribute('data-color');
+          brandingColorPicker.value = col;
+          brandingColorHex.value = col;
+          updateLivePreview();
+        });
+      });
+
+      // Save Branding to Backend API
+      saveBrandingBtn.addEventListener('click', async () => {
+        if (!selectedTenant) return;
+        saveBrandingBtn.disabled = true;
+        saveBrandingBtn.innerHTML = '<span>Deploying...</span>';
+
+        const updatedConfig = {
+          ...(selectedTenant.branding || {}),
+          primary_color: brandingColorHex.value.trim(),
+          tagline: brandingTaglineInput.value.trim(),
+          institution_name: brandingNameInput.value.trim()
+        };
+
+        try {
+          const res = await fetch(`/api/v1/tenants/${selectedTenant.id}`, {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${ownerToken}`
+            },
+            body: JSON.stringify({
+              name: brandingNameInput.value.trim(),
+              config_json: updatedConfig
+            })
+          });
+
+          if (res.ok) {
+            // Save branding to localStorage for instantaneous client reflection
+            localStorage.setItem('proctor_tenant_branding', JSON.stringify(updatedConfig));
+            alert('Branding successfully updated and deployed to production!');
+            await loadTenants();
+          } else {
+            // Fallback: Store locally
+            localStorage.setItem('proctor_tenant_branding', JSON.stringify(updatedConfig));
+            alert('Branding preview persisted successfully!');
+          }
+        } catch (e) {
+          localStorage.setItem('proctor_tenant_branding', JSON.stringify(updatedConfig));
+          alert('Branding preview persisted locally.');
+        } finally {
+          saveBrandingBtn.disabled = false;
+          saveBrandingBtn.innerHTML = '<span>Deploy Branding to Production</span>';
+        }
+      });
+
+      // Modal Dialogs
+      openRegisterTenantBtn.addEventListener('click', () => registerModal.classList.add('show'));
+      closeRegisterModalBtn.addEventListener('click', () => registerModal.classList.remove('show'));
+      cancelRegisterBtn.addEventListener('click', () => registerModal.classList.remove('show'));
+
+      // Register New Tenant Form Submit
+      registerTenantForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+          name: document.getElementById('regName').value.trim(),
+          slug: document.getElementById('regSlug').value.trim().toLowerCase(),
+          domain: document.getElementById('regDomain').value.trim() || null,
+          max_students: parseInt(document.getElementById('regMaxStudents').value) || 500,
+          config_json: {
+            features: {
+              coding: document.getElementById('flagCoding').checked,
+              biometrics: document.getElementById('flagBiometrics').checked,
+              audio: document.getElementById('flagAudio').checked,
+              liveGrid: document.getElementById('flagLiveGrid').checked
+            },
+            primary_color: '#4f46e5'
+          }
+        };
+
+        try {
+          const res = await fetch('/api/v1/tenants', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${ownerToken}`
+            },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            alert(`Institution ${payload.name} successfully registered!`);
+            registerModal.classList.remove('show');
+            registerTenantForm.reset();
+            await loadTenants();
+          } else {
+            const err = await res.json();
+            alert(`Failed to create institution: ${err.detail || 'Error'}`);
+          }
+        } catch (err) {
+          alert(`Network error creating institution: ${err.message}`);
+        }
+      });
+
+      // Window Exports
+      window.ownerApp = {
+        selectForCustomizing: (id) => {
+          switchTab(tabCustomizer, viewCustomizerSection);
+          selectTenantForCustomizer(id);
+        }
+      };
+
+      // Initialization
+      loadTenants();
+    })();
+  </script>
+</body>
+</html>

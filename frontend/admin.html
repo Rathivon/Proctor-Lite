@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProctorLite - Admin Proctoring & Exam Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
+</head>
+<body>
+  <div class="admin-layout-wrapper">
+    <!-- LEFT SIDEBAR (Dark Slate Aesthetic matching reference) -->
+    <aside class="admin-sidebar">
+      <div>
+        <!-- Brand Logo Header -->
+        <a href="admin.html" class="sidebar-brand">
+          <div class="sidebar-brand-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <circle cx="12" cy="11" r="3"/>
+            </svg>
+          </div>
+          <div>
+            <div class="sidebar-brand-text">ProctorLite</div>
+            <div class="sidebar-brand-sub">AI Powered Online Proctoring</div>
+          </div>
+        </a>
+
+        <!-- Navigation Links -->
+        <nav class="sidebar-nav">
+          <a class="nav-item active" data-view="dashboard" id="navDashboard">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+              </svg>
+            </span>
+            <span>Dashboard</span>
+          </a>
+
+          <a class="nav-item" data-view="liveMonitoring" id="navLiveMonitoring">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                <line x1="8" y1="21" x2="16" y2="21"></line>
+                <line x1="12" y1="17" x2="12" y2="21"></line>
+              </svg>
+            </span>
+            <span>Live Monitoring</span>
+          </a>
+
+          <a class="nav-item" data-view="verificationQueue" id="navVerificationQueue">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="8.5" cy="7" r="4"></circle>
+                <polyline points="17 11 19 13 23 9"></polyline>
+              </svg>
+            </span>
+            <span>Verification Queue</span>
+            <span class="nav-badge-pill" id="sidebarQueueBadge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3);">0</span>
+          </a>
+
+          <a class="nav-item" data-view="exams" id="navExams">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+              </svg>
+            </span>
+            <span>Exams</span>
+          </a>
+
+          <a class="nav-item" data-view="candidates" id="navCandidates">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </span>
+            <span>Candidates</span>
+          </a>
+
+          <a class="nav-item" data-view="flagged" id="navFlagged">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+            </span>
+            <span>Flagged Activity</span>
+            <span class="nav-badge-pill" id="sidebarFlaggedBadge">0</span>
+          </a>
+
+          <a class="nav-item" data-view="reports" id="navReports">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="12" y1="18" x2="12" y2="12"></line>
+                <line x1="9" y1="15" x2="15" y2="15"></line>
+              </svg>
+            </span>
+            <span>Reports</span>
+          </a>
+
+          <a class="nav-item" data-view="settings" id="navSettings">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </span>
+            <span>Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bottom AI Security Card -->
+      <div>
+        <div class="sidebar-ai-card">
+          <div class="sidebar-ai-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            AI Active
+          </div>
+          <div class="sidebar-ai-title">Smarter Fairer More Secure</div>
+          <div class="sidebar-ai-sub">AI-powered proctoring for a better tomorrow.</div>
+        </div>
+
+        <div class="sidebar-footer">
+          ProctorLite v2.0.0<br>
+          © 2025. All rights reserved.
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN DASHBOARD CONTENT AREA -->
+    <div class="admin-main-container">
+      <!-- TOPBAR -->
+      <header class="admin-topbar">
+        <div class="search-box-container" id="topSearchTrigger">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="topSearchInput" class="search-box-input" placeholder="Search by name, code, or exam...">
+          <span class="search-shortcut-pill">⌘ K</span>
+        </div>
+
+        <div class="topbar-right-controls">
+          <!-- Live Monitoring Status Pill -->
+          <div class="live-indicator-pill" id="liveIndicatorPill" title="Click to refresh live feed">
+            <span class="pulse-dot"></span>
+            <span>Live Monitoring</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+            </svg>
+          </div>
+
+          <!-- Notification Bell -->
+          <button class="notification-btn" id="notifBellBtn" title="Violation Notifications">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span class="notification-badge-dot" id="notifBadgeDot"></span>
+          </button>
+
+          <!-- Theme Toggle Switcher -->
+          <button type="button" class="theme-toggle-btn" id="themeToggleBtn" title="Toggle Theme" style="padding: 6px 14px; font-size: 12px;">
+            <span>🌙</span> <span>Dark Mode</span>
+          </button>
+
+          <!-- Admin Profile Badge -->
+          <div class="admin-profile-pill" id="adminProfileBtn">
+            <div class="admin-avatar">A</div>
+            <div class="admin-info">
+              <div class="admin-name">Admin</div>
+              <div class="admin-role">Super Admin</div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
+        </div>
+      </header>
+
+      <!-- BODY CONTENT PANELS -->
+      <main class="admin-content-body">
+        
+        <!-- 1. DASHBOARD VIEW (Default active view matching screenshot) -->
+        <section id="viewDashboard" class="admin-view-panel active">
+          <!-- Welcome Hero Banner -->
+          <div class="welcome-hero-banner">
+            <div class="welcome-hero-text">
+              <h1>Welcome back, Admin 👋</h1>
+              <p>Here's what's happening with your proctoring sessions in real-time.</p>
+            </div>
+            <div class="welcome-hero-badge">
+              <button class="btn btn-primary" id="dashCreateExamBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                Create Exam / Quiz
+              </button>
+            </div>
+          </div>
+
+          <!-- Top 4 Metric Cards Row -->
+          <div class="metrics-grid-4">
+            <!-- Card 1: Total Exam Sessions -->
+            <div class="metric-card">
+              <div class="metric-header">
+                <div class="metric-title">Total Exam Sessions</div>
+                <div class="metric-icon-box" style="background: rgba(99, 102, 241, 0.12); color: var(--accent-indigo);">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                    <line x1="8" y1="21" x2="16" y2="21"></line>
+                    <line x1="12" y1="17" x2="12" y2="21"></line>
+                  </svg>
+                </div>
+              </div>
+              <div class="metric-body">
+                <div class="metric-value" id="dashStatTotal">0</div>
+                <div style="text-align: right;">
+                  <div class="metric-trend trend-up">↑ 12% vs. last 24h</div>
+                  <svg class="sparkline-svg" viewBox="0 0 100 30">
+                    <path d="M0,25 Q25,20 50,15 T100,5" fill="none" stroke="var(--accent-indigo)" stroke-width="2.5" stroke-linecap="round"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 2: Active Monitoring -->
+            <div class="metric-card">
+              <div class="metric-header">
+                <div class="metric-title">Active Monitoring</div>
+                <div class="metric-icon-box" style="background: var(--accent-emerald-bg); color: var(--accent-emerald);">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0"></path>
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                  </svg>
+                </div>
+              </div>
+              <div class="metric-body">
+                <div class="metric-value" id="dashStatActive" style="color: var(--accent-emerald);">0</div>
+                <div style="text-align: right;">
+                  <div class="metric-trend trend-up">↑ 33% vs. last 24h</div>
+                  <svg class="sparkline-svg" viewBox="0 0 100 30">
+                    <path d="M0,28 Q30,10 60,20 T100,6" fill="none" stroke="var(--accent-emerald)" stroke-width="2.5" stroke-linecap="round"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 3: Flagged High Risk -->
+            <div class="metric-card">
+              <div class="metric-header">
+                <div class="metric-title">Flagged High Risk</div>
+                <div class="metric-icon-box" style="background: var(--accent-rose-bg); color: var(--accent-rose);">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                  </svg>
+                </div>
+              </div>
+              <div class="metric-body">
+                <div class="metric-value" id="dashStatFlagged" style="color: var(--accent-rose);">0</div>
+                <div style="text-align: right;">
+                  <div class="metric-trend trend-warn">↑ 100% vs. last 24h</div>
+                  <svg class="sparkline-svg" viewBox="0 0 100 30">
+                    <path d="M0,25 Q35,28 70,12 T100,4" fill="none" stroke="var(--accent-rose)" stroke-width="2.5" stroke-linecap="round"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 4: Completed -->
+            <div class="metric-card">
+              <div class="metric-header">
+                <div class="metric-title">Completed</div>
+                <div class="metric-icon-box" style="background: var(--accent-purple-bg); color: var(--accent-purple);">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </div>
+              </div>
+              <div class="metric-body">
+                <div class="metric-value" id="dashStatCompleted" style="color: var(--accent-purple);">0</div>
+                <div style="text-align: right;">
+                  <div class="metric-trend trend-up">↑ 50% vs. last 24h</div>
+                  <svg class="sparkline-svg" viewBox="0 0 100 30">
+                    <path d="M0,22 Q30,26 65,14 T100,8" fill="none" stroke="var(--accent-purple)" stroke-width="2.5" stroke-linecap="round"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter & Search Controls Bar -->
+          <div class="filter-controls-row">
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex: 1;">
+              <div class="search-box-container" style="width: 280px; padding: 7px 14px;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="dashSearchInput" class="search-box-input" placeholder="Search candidate, exam code, or ID...">
+              </div>
+
+              <!-- Filter Pills -->
+              <div class="filter-pills-group">
+                <button class="filter-pill-btn active" data-filter="ALL">All</button>
+                <button class="filter-pill-btn" data-filter="active">Active</button>
+                <button class="filter-pill-btn" data-filter="flagged">Flagged</button>
+                <button class="filter-pill-btn" data-filter="completed">Completed</button>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <select id="timeRangeSelect" class="form-select" style="width: auto; padding: 7px 12px; font-size: 13px;">
+                <option value="all" selected>📅 All Time</option>
+                <option value="24h">📅 Last 24 Hours</option>
+                <option value="today">📅 Today</option>
+                <option value="7d">📅 Last 7 Days</option>
+              </select>
+
+              <button class="btn btn-secondary" id="dashRefreshBtn" style="padding: 7px 14px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                </svg>
+                Refresh
+              </button>
+            </div>
+          </div>
+
+          <!-- Main Dashboard Split Columns -->
+          <div class="dashboard-main-columns">
+            <!-- Left Side: Live Candidate Overview Grid -->
+            <div>
+              <div class="section-title-wrap">
+                <div>
+                  <h2>
+                    <span class="pulse-dot"></span>
+                    Live Candidate Overview
+                  </h2>
+                  <p style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">
+                    Real-time exam monitoring • Automated proctoring & integrity alerts
+                  </p>
+                </div>
+                <div style="font-size: 13px; color: var(--text-muted);">
+                  Showing <strong id="visibleCandidatesCount">0</strong> candidates
+                </div>
+              </div>
+
+              <div id="candidatesCardsGrid" class="candidates-cards-grid">
+                <!-- Dynamically rendered candidate cards -->
+                <div style="grid-column: 1 / -1; text-align: center; padding: 48px;" class="glass-panel">
+                  Loading candidate sessions...
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Side Widgets -->
+            <div class="right-widgets-col">
+              <!-- Widget 1: Recent Activity Feed -->
+              <div class="widget-card">
+                <div class="widget-title-row">
+                  <div class="widget-title">Recent Activity</div>
+                  <span class="widget-link" id="viewAllActivityLink">View All →</span>
+                </div>
+                <div class="activity-feed-list" id="recentActivityList">
+                  <div style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 12px;">
+                    No recent activity yet.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Widget 2: Session Distribution Donut Chart -->
+              <div class="widget-card">
+                <div class="widget-title-row">
+                  <div class="widget-title">Session Distribution</div>
+                  <span style="font-size: 11px; color: var(--text-muted);">Last 24 Hours</span>
+                </div>
+                
+                <div class="donut-chart-container">
+                  <!-- SVG Donut Chart -->
+                  <div style="position: relative; width: 120px; height: 120px;">
+                    <svg viewBox="0 0 36 36" style="width: 100%; height: 100%; transform: rotate(-90deg);">
+                      <circle cx="18" cy="18" r="15.915" fill="none" stroke="var(--border-subtle)" stroke-width="4"></circle>
+                      <circle id="donutActiveCircle" cx="18" cy="18" r="15.915" fill="none" stroke="var(--accent-emerald)" stroke-width="4" stroke-dasharray="44, 56" stroke-dashoffset="0"></circle>
+                      <circle id="donutFlaggedCircle" cx="18" cy="18" r="15.915" fill="none" stroke="var(--accent-rose)" stroke-width="4" stroke-dasharray="22, 78" stroke-dashoffset="-44"></circle>
+                      <circle id="donutCompletedCircle" cx="18" cy="18" r="15.915" fill="none" stroke="var(--accent-purple)" stroke-width="4" stroke-dasharray="34, 66" stroke-dashoffset="-66"></circle>
+                    </svg>
+                    <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
+                      <div id="donutCenterTotal" style="font-size: 20px; font-weight: 800; font-family: var(--font-display); line-height: 1;">0</div>
+                      <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Total</div>
+                    </div>
+                  </div>
+
+                  <!-- Legend -->
+                  <div class="donut-legend">
+                    <div class="donut-legend-item">
+                      <div class="legend-color-box" style="background: var(--accent-emerald);"></div>
+                      <span>Active</span>
+                      <strong id="legendActivePercent" style="margin-left: auto;">44%</strong>
+                    </div>
+                    <div class="donut-legend-item">
+                      <div class="legend-color-box" style="background: var(--accent-rose);"></div>
+                      <span>Flagged</span>
+                      <strong id="legendFlaggedPercent" style="margin-left: auto;">22%</strong>
+                    </div>
+                    <div class="donut-legend-item">
+                      <div class="legend-color-box" style="background: var(--accent-purple);"></div>
+                      <span>Completed</span>
+                      <strong id="legendCompletedPercent" style="margin-left: auto;">34%</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Widget 3: Quick Actions -->
+              <div class="widget-card">
+                <div class="widget-title-row">
+                  <div class="widget-title">Quick Actions</div>
+                </div>
+                <div>
+                  <button class="quick-action-btn" id="qaViewAllExams">
+                    <span style="display: flex; align-items: center; gap: 8px;">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      </svg>
+                      View All Exams
+                    </span>
+                    <span>→</span>
+                  </button>
+
+                  <button class="quick-action-btn" id="qaManageCandidates">
+                    <span style="display: flex; align-items: center; gap: 8px;">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                      </svg>
+                      Manage Candidates
+                    </span>
+                    <span>→</span>
+                  </button>
+
+                  <button class="quick-action-btn" id="qaSettings">
+                    <span style="display: flex; align-items: center; gap: 8px;">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
+                      Settings
+                    </span>
+                    <span>→</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. LIVE MONITORING VIEW -->
+        <section id="viewLiveMonitoring" class="admin-view-panel">
+          <div class="welcome-hero-banner" style="margin-bottom: 24px;">
+            <div>
+              <h1>Live Monitoring Room 📡</h1>
+              <p>Continuous real-time proctor surveillance, audio decibel telemetry & AI anomaly alerts.</p>
+            </div>
+            <button class="btn btn-primary" id="refreshLiveBtn">🔄 Refresh Streams</button>
+          </div>
+
+          <div id="liveStreamTilesGrid" class="candidates-cards-grid">
+            <!-- Loaded by JS -->
+          </div>
+        </section>
+
+        <!-- 2.5. CANDIDATE ONBOARDING & VERIFICATION QUEUE VIEW -->
+        <section id="viewVerificationQueue" class="admin-view-panel">
+          <div class="welcome-hero-banner" style="margin-bottom: 24px;">
+            <div>
+              <h1>Student Onboarding & Verification Queue 🪪</h1>
+              <p>Review student ID cards, inspect baseline facial biometric anchors, and approve test eligibility.</p>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+              <select id="verificationStatusFilter" class="form-select" style="width: auto; padding: 8px 14px;">
+                <option value="pending">Pending Review</option>
+                <option value="all">All Verification Records</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+                <option value="reupload">Needs Re-upload</option>
+              </select>
+              <button class="btn btn-primary" id="refreshVerificationQueueBtn">🔄 Refresh Queue</button>
+            </div>
+          </div>
+
+          <!-- Queue Metrics Cards -->
+          <div class="metrics-grid-4" style="margin-bottom: 24px;">
+            <div class="metric-card" id="metricCardPending" style="cursor: pointer;" title="Filter by Pending Review">
+              <div class="metric-title">Pending Review ⏳</div>
+              <div class="metric-value" id="queuePendingCount" style="color: var(--accent-amber);">0</div>
+            </div>
+            <div class="metric-card" id="metricCardApproved" style="cursor: pointer;" title="Filter by Approved Candidates">
+              <div class="metric-title">Approved Candidates ✅</div>
+              <div class="metric-value" id="queueApprovedCount" style="color: var(--accent-emerald);">0</div>
+            </div>
+            <div class="metric-card" id="metricCardRejected" style="cursor: pointer;" title="Filter by Rejected / Re-upload">
+              <div class="metric-title">Rejected / Re-upload ❌</div>
+              <div class="metric-value" id="queueRejectedCount" style="color: var(--accent-rose);">0</div>
+            </div>
+            <div class="metric-card" id="metricCardTotal" style="cursor: pointer;" title="Show All Records">
+              <div class="metric-title">Total Submissions 📋</div>
+              <div class="metric-value" id="queueTotalCount" style="color: var(--accent-indigo);">0</div>
+            </div>
+          </div>
+
+          <!-- Verification Queue Grid -->
+          <div id="verificationCardsGrid" class="candidates-cards-grid">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </section>
+
+        <!-- 3. EXAMS VIEW (Create Exam & Quiz Management) -->
+        <section id="viewExams" class="admin-view-panel">
+          <div class="welcome-hero-banner" style="margin-bottom: 24px;">
+            <div>
+              <h1>Exams & Quiz Creator 📝</h1>
+              <p>Build customized exams, define automated scoring rubrics, and manage active tests.</p>
+            </div>
+            <button class="btn btn-primary" id="openCreateExamModalBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              + Create New Exam / Quiz
+            </button>
+          </div>
+
+          <!-- Exams Stats Summary -->
+          <div class="metrics-grid-4" style="margin-bottom: 24px;">
+            <div class="metric-card">
+              <div class="metric-title">Available Exams</div>
+              <div class="metric-value" id="examsTotalCount">0</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-title">Average Score</div>
+              <div class="metric-value" id="examsAvgScore" style="color: var(--accent-indigo);">0%</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-title">Pass Rate</div>
+              <div class="metric-value" id="examsPassRate" style="color: var(--accent-emerald);">0%</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-title">Cheating Rate</div>
+              <div class="metric-value" id="examsCheatingRate" style="color: var(--accent-rose);">0%</div>
+            </div>
+          </div>
+
+          <!-- Exams Data Table -->
+          <div class="data-table-container">
+            <table class="proctor-table">
+              <thead>
+                <tr>
+                  <th>Exam Title</th>
+                  <th>Access Code</th>
+                  <th>Duration</th>
+                  <th>Questions</th>
+                  <th>Submissions</th>
+                  <th>Avg Score</th>
+                  <th>Cheated / Flagged</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="examsTableBody">
+                <tr><td colspan="8" style="text-align:center; padding: 32px; color: var(--text-muted);">Loading exams...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. CANDIDATES DIRECTORY VIEW -->
+        <section id="viewCandidates" class="admin-view-panel">
+          <div class="welcome-hero-banner" style="margin-bottom: 24px;">
+            <div>
+              <h1>Candidate Directory & Scores 👥</h1>
+              <p>Track candidate performance, exam marks, and proctoring integrity scores.</p>
+            </div>
+            <button class="btn btn-secondary" id="exportCandidatesCsvBtn">📥 Export CSV</button>
+          </div>
+
+          <div class="data-table-container">
+            <table class="proctor-table">
+              <thead>
+                <tr>
+                  <th>Candidate Name</th>
+                  <th>Exam Code</th>
+                  <th>Academic Score</th>
+                  <th>Proctor Risk</th>
+                  <th>Integrity Verdict</th>
+                  <th>Violations Count</th>
+                  <th>Started Time</th>
+                  <th style="text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="candidatesTableBody">
+                <tr><td colspan="8" style="text-align:center; padding: 32px; color: var(--text-muted);">Loading candidates...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 5. FLAGGED ACTIVITY & WHO ALL CHEATED VIEW -->
+        <section id="viewFlagged" class="admin-view-panel">
+          <div class="welcome-hero-banner" style="margin-bottom: 24px; border-left: 4px solid var(--accent-rose);">
+            <div>
+              <h1 style="color: var(--accent-rose);">Flagged Cheaters & Security Violations ⚠️</h1>
+              <p>Identify who cheated, review captured tab-switch screenshots, and inspect detected secondary devices.</p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <select id="flaggedFilterType" class="form-select" style="width: auto; padding: 8px 12px;">
+                <option value="all">All Cheaters & Flagged</option>
+                <option value="tab_switch">Tab Switchers (Screenshots)</option>
+                <option value="devices">Devices Detected</option>
+                <option value="face">Multiple / Missing Faces</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="flaggedCandidatesGrid" class="candidates-cards-grid">
+            <!-- Loaded by JS -->
+          </div>
+        </section>
+
+        <!-- 6. AUDIT REPORTS VIEW -->
+        <section id="viewReports" class="admin-view-panel">
+          <div class="welcome-hero-banner" style="margin-bottom: 24px;">
+            <div>
+              <h1>Integrity Audit Reports 📄</h1>
+              <p>Generate, preview, and download official proctoring compliance documentation in HTML and PDF formats.</p>
+            </div>
+          </div>
+
+          <div class="data-table-container">
+            <table class="proctor-table">
+              <thead>
+                <tr>
+                  <th>Candidate</th>
+                  <th>Exam</th>
+                  <th>Academic Score</th>
+                  <th>Proctor Verdict</th>
+                  <th>Risk Score</th>
+                  <th>Completed At</th>
+                  <th style="text-align: right;">Download Formats</th>
+                </tr>
+              </thead>
+              <tbody id="reportsTableBody">
+                <!-- Loaded by JS -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. SETTINGS VIEW -->
+        <section id="viewSettings" class="admin-view-panel">
+          <div class="welcome-hero-banner" style="margin-bottom: 24px;">
+            <div>
+              <h1>Proctoring & Admin Configuration ⚙️</h1>
+              <p>Configure automated flag thresholds, computer vision parameters, and admin authentication credentials.</p>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 24px;">
+            <div class="glass-panel">
+              <h3 style="font-size: 18px; font-weight: 800; margin-bottom: 16px;">Integrity Risk Thresholds</h3>
+              <div class="form-group">
+                <label class="form-label">Auto-Flag Threshold (Risk Score)</label>
+                <input type="number" id="settingFlagThreshold" class="form-input" value="15.0" step="0.5">
+                <span style="font-size: 11px; color: var(--text-muted);">Scores equal or higher will instantly mark the session as FLAGGED & CHEATED.</span>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Tab Switch Risk Weight</label>
+                <input type="number" id="settingTabWeight" class="form-input" value="2.0" step="0.5">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Phone / Secondary Device Detection</label>
+                <input type="text" class="form-input" value="Instant Auto-Disqualification (15.0 pts)" disabled>
+              </div>
+              <button class="btn btn-primary" id="saveThresholdsBtn">Save Thresholds</button>
+            </div>
+
+            <div class="glass-panel">
+              <h3 style="font-size: 18px; font-weight: 800; margin-bottom: 16px;">Security & Admin Auth</h3>
+              <div class="form-group">
+                <label class="form-label">Current Admin Password / Token</label>
+                <input type="password" id="settingAdminPassword" class="form-input" value="adminsecret">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Screen Share Requirement</label>
+                <select class="form-select">
+                  <option selected>Mandatory (Capture outside tabs on switch)</option>
+                  <option>Optional (Window snapshot fallback)</option>
+                </select>
+              </div>
+              <button class="btn btn-secondary" id="saveAdminAuthBtn">Update Admin Credentials</button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE EXAM / QUIZ BUILDER -->
+  <div id="createExamModal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 820px;">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size: 22px; font-weight: 800;">Create New Exam / Quiz</h3>
+          <span style="font-size: 13px; color: var(--text-secondary);">Define exam details, duration, passing score, and dynamic questionnaire.</span>
+        </div>
+        <button class="modal-close-btn" id="closeCreateExamModalBtn">✕</button>
+      </div>
+
+      <form id="createExamForm">
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px;">
+          <div class="form-group">
+            <label class="form-label" for="examTitleInput">Exam Title</label>
+            <input type="text" id="examTitleInput" class="form-input" placeholder="e.g. Artificial Intelligence & Machine Learning" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="examCodeInput">Access Code (Uppercase)</label>
+            <input type="text" id="examCodeInput" class="form-input" placeholder="e.g. CS102" required style="font-family: var(--font-mono); text-transform: uppercase;">
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+          <div class="form-group">
+            <label class="form-label" for="examDurationInput">Duration (Minutes)</label>
+            <input type="number" id="examDurationInput" class="form-input" value="30" min="5" max="180" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="examTotalMarksInput">Total Marks</label>
+            <input type="number" id="examTotalMarksInput" class="form-input" value="100" min="10" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="examPassMarksInput">Passing Marks (%)</label>
+            <input type="number" id="examPassMarksInput" class="form-input" value="50" min="1" max="100" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="examDescInput">Exam Description / Guidelines</label>
+          <textarea id="examDescInput" class="form-textarea" rows="2" placeholder="Brief instructions for candidates taking this assessment..."></textarea>
+        </div>
+
+        <!-- Dynamic Questions Builder -->
+        <div style="margin-top: 24px; border-top: 1px solid var(--border-subtle); padding-top: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h4 style="font-size: 16px; font-weight: 800;">Quiz Questions (<span id="examQuestionsCountLabel">1</span>)</h4>
+            <button type="button" class="btn btn-secondary" id="addQuestionBtn" style="font-size: 12px; padding: 6px 12px;">+ Add Question</button>
+          </div>
+
+          <div id="questionsContainer">
+            <!-- Question Template 1 -->
+            <div class="question-builder-item" data-q-index="0">
+              <button type="button" class="remove-q-btn" onclick="window.adminApp.removeQuestion(0)">✕</button>
+              <div class="form-group" style="margin-bottom: 12px;">
+                <label class="form-label">Question 1 Prompt</label>
+                <input type="text" class="form-input q-prompt" placeholder="Enter question question prompt here..." required>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+                <div>
+                  <label class="form-label">Option A</label>
+                  <input type="text" class="form-input q-opt-a" placeholder="Option A text" required>
+                </div>
+                <div>
+                  <label class="form-label">Option B</label>
+                  <input type="text" class="form-input q-opt-b" placeholder="Option B text" required>
+                </div>
+                <div>
+                  <label class="form-label">Option C</label>
+                  <input type="text" class="form-input q-opt-c" placeholder="Option C text" required>
+                </div>
+                <div>
+                  <label class="form-label">Option D</label>
+                  <input type="text" class="form-input q-opt-d" placeholder="Option D text" required>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 16px;">
+                <div style="flex: 1;">
+                  <label class="form-label">Correct Option</label>
+                  <select class="form-select q-correct">
+                    <option value="A">Option A</option>
+                    <option value="B">Option B</option>
+                    <option value="C">Option C</option>
+                    <option value="D">Option D</option>
+                  </select>
+                </div>
+                <div style="width: 140px;">
+                  <label class="form-label">Points</label>
+                  <input type="number" class="form-input q-points" value="25" min="1" required>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--border-subtle); padding-top: 20px;">
+          <button type="button" class="btn btn-secondary" id="cancelCreateExamBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveExamSubmitBtn">Save & Publish Exam</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CANDIDATE DETAIL & EVIDENCE INSPECTION -->
+  <div id="sessionModal" class="modal-overlay">
+    <div class="modal-container">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalCandidateName" style="font-size: 24px; font-weight: 800;">Candidate Name</h3>
+          <span id="modalSessionSub" style="font-size: 13px; color: var(--text-secondary);">Session ID: --</span>
+        </div>
+        <button class="modal-close-btn" id="closeModalBtn">✕</button>
+      </div>
+
+      <!-- Detail Badges & Score Cards -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; margin-bottom: 24px;">
+        <div style="background: var(--bg-secondary); padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+          <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Exam Code</div>
+          <div id="modalExamCode" style="font-size: 16px; font-weight: 800; margin-top: 4px; font-family: var(--font-mono);">--</div>
+        </div>
+
+        <div style="background: var(--bg-secondary); padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+          <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Academic Score</div>
+          <div id="modalExamScore" style="font-size: 16px; font-weight: 800; margin-top: 4px; color: var(--accent-indigo);">--</div>
+        </div>
+
+        <div style="background: var(--bg-secondary); padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+          <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Integrity Verdict</div>
+          <div id="modalCheatingBadge" class="badge badge-clean" style="margin-top: 4px;">CLEAN</div>
+        </div>
+
+        <div style="background: var(--bg-secondary); padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+          <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Proctor Risk Score</div>
+          <div id="modalRiskScore" style="font-size: 16px; font-weight: 800; margin-top: 4px; color: var(--accent-amber);">0.0 / 15.0</div>
+        </div>
+
+        <div style="background: var(--bg-secondary); padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+          <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Session Status</div>
+          <div id="modalStatusBadge" class="badge badge-active" style="margin-top: 4px;">ACTIVE</div>
+        </div>
+      </div>
+
+      <!-- Candidate Biometric Baseline & ID Inspection -->
+      <div id="modalCandidateBioSection" style="margin-bottom: 24px; background: var(--bg-secondary); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); padding: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <div style="font-size: 13px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+            <span>🪪</span> <span>Candidate Biometric Identity & Verification Documents</span>
+          </div>
+          <span id="modalBioVerificationBadge" class="status-badge-ready">✓ Verified</span>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+          <!-- Enrolled Webcam Face -->
+          <div>
+            <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; display: flex; justify-content: space-between;">
+              <span>Enrolled Face Anchor</span>
+              <span style="color: var(--accent-emerald);">Biometric Anchor ✓</span>
+            </div>
+            <div style="height: 150px; background: #000; border-radius: 8px; border: 1px solid var(--border-subtle); overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative;">
+              <img id="modalEnrolledFaceImg" src="" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer; display: none;" alt="Enrolled Face" title="Click to view full-resolution preview">
+              <span id="modalNoEnrolledFace" style="font-size: 12px; color: var(--text-muted);">No Enrolled Face Photo</span>
+              <div id="modalFaceZoomBadge" style="display: none; position: absolute; bottom: 4px; left: 6px; background: rgba(0,0,0,0.65); padding: 2px 6px; border-radius: 4px; font-size: 10px; color: #fff;">🔍 Click to enlarge</div>
+            </div>
+          </div>
+          <!-- Enrolled Photo ID -->
+          <div>
+            <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; display: flex; justify-content: space-between;">
+              <span>Student / Gov ID Card</span>
+              <span style="color: var(--accent-indigo);">Document Preview</span>
+            </div>
+            <div style="height: 150px; background: #000; border-radius: 8px; border: 1px solid var(--border-subtle); overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative;">
+              <img id="modalEnrolledIdImg" src="" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer; display: none;" alt="ID Card" title="Click to view full-resolution preview">
+              <span id="modalNoEnrolledId" style="font-size: 12px; color: var(--text-muted);">No ID Card Attached</span>
+              <div id="modalIdZoomBadge" style="display: none; position: absolute; bottom: 4px; left: 6px; background: rgba(0,0,0,0.65); padding: 2px 6px; border-radius: 4px; font-size: 10px; color: #fff;">🔍 Click to enlarge</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Live Video Surveillance Player in Inspection Modal -->
+      <div id="modalLiveStreamSection" style="display: none; margin-bottom: 24px; background: #0b0f19; border-radius: var(--radius-sm); border: 1px solid #1e293b; overflow: hidden; box-shadow: var(--shadow-sm);">
+        <div style="padding: 10px 16px; background: rgba(15, 23, 42, 0.9); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span class="pulse-dot"></span>
+            <span style="font-size: 13px; font-weight: 700; color: #f8fafc;">Live Candidate Real-Time Surveillance Video</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span id="modalLiveFps" style="font-size: 11px; color: #94a3b8; font-family: var(--font-mono); background: rgba(0,0,0,0.4); padding: 2px 6px; border-radius: 4px;">640x480</span>
+            <span class="badge badge-active" style="font-size: 10px; padding: 2px 8px;">TRANSMITTING</span>
+          </div>
+        </div>
+        <div style="height: 320px; position: relative; display: flex; align-items: center; justify-content: center; background: #020617;">
+          <img id="modalLiveFeedImg" class="live-feed-img" style="display: none; width: 100%; height: 100%; object-fit: contain;" alt="Candidate Live Feed">
+          <div id="modalLiveStandby" style="display: flex; flex-direction: column; align-items: center; gap: 8px; color: #64748b; font-size: 13px;">
+            <div style="width: 26px; height: 26px; border: 2px solid #334155; border-top-color: #10b981; border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
+            <span>Awaiting active candidate webcam stream...</span>
+          </div>
+          <div style="position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 4px; font-family: var(--font-mono);">
+            Webcam Feed • Live Secure Stream
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons Bar -->
+      <div style="display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap;">
+        <button id="modalFlagBtn" class="btn btn-danger" style="font-size: 12px;">🚩 Mark as Cheated / Flag</button>
+        <button id="modalClearFlagBtn" class="btn btn-success" style="font-size: 12px;">✅ Clear Flag (Clean)</button>
+        <button id="openHtmlReportBtn" class="btn btn-secondary" style="font-size: 12px;">🌐 View HTML Audit Report</button>
+        <button id="downloadPdfReportBtn" class="btn btn-primary" style="font-size: 12px;">📄 Download PDF Report</button>
+      </div>
+
+      <!-- Violation Timeline & Frame Evidence -->
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h4 style="font-size: 16px; font-weight: 800;">Captured Violations & Screenshot Evidence</h4>
+        <span style="font-size: 12px; color: var(--text-muted);">Click any thumbnail to zoom full screenshot</span>
+      </div>
+
+      <div id="eventsTimelineContainer" class="evidence-timeline-box">
+        <div style="color: var(--text-muted); text-align: center; padding: 24px;">No violation events recorded.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FULL RESOLUTION EVIDENCE IMAGE VIEWER -->
+  <div id="evidencePreviewModal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 1000px; text-align: center; padding: 20px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h3 id="evidencePreviewTitle" style="font-size: 18px; font-weight: 800;">Captured Evidence Screenshot</h3>
+        <button class="modal-close-btn" id="closeEvidencePreviewBtn">✕</button>
+      </div>
+      <div style="background: #000; border-radius: 8px; overflow: hidden; max-height: 75vh; display: flex; align-items: center; justify-content: center;">
+        <img id="evidencePreviewImg" src="" style="max-width: 100%; max-height: 75vh; object-fit: contain;" alt="Captured Evidence">
+      </div>
+      <div style="margin-top: 14px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--text-secondary);">
+        <span id="evidencePreviewDetail">--</span>
+        <a id="evidenceDownloadLink" href="" download="proctor_evidence.jpg" class="btn btn-secondary" style="font-size: 12px; padding: 6px 14px;">💾 Download Evidence Image</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NOTIFICATIONS DROPDOWN -->
+  <div id="notificationsModal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3 style="font-size: 18px; font-weight: 800;">Security Notifications</h3>
+        <button class="modal-close-btn" id="closeNotifModalBtn">✕</button>
+      </div>
+      <div id="notifListContainer" style="display: flex; flex-direction: column; gap: 10px; max-height: 380px; overflow-y: auto;">
+        <!-- Filled by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: REJECTION REASON FOR ONBOARDING VERIFICATION -->
+  <div id="rejectionReasonModal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 480px;">
+      <div class="modal-header" style="border-bottom: 1px solid var(--border-subtle); padding-bottom: 14px; margin-bottom: 16px;">
+        <h3 style="font-size: 18px; font-weight: 800; color: var(--accent-rose); display: flex; align-items: center; gap: 8px;">
+          <span>⚠️</span> Reject Candidate Verification
+        </h3>
+        <button class="modal-close-btn" id="closeRejectionModalBtn">✕</button>
+      </div>
+      <div style="padding: 4px 0;">
+        <input type="hidden" id="rejectStudentId">
+        <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; line-height: 1.5;">
+          Specify why <strong id="rejectStudentName" style="color: var(--text-primary);">Student</strong> cannot be approved. The student will be prompted to resolve this before exam entry.
+        </p>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" style="font-size: 12px; font-weight: 700; margin-bottom: 6px; display: block;">Standard Reason</label>
+          <select id="rejectPresetReason" class="form-select">
+            <option value="ID card photo is blurry or unreadable.">ID card photo is blurry or unreadable</option>
+            <option value="Face photo does not clearly match the photo on the ID card.">Face photo does not match ID card</option>
+            <option value="Expired or unofficial identification document.">Expired or unofficial identification document</option>
+            <option value="Face photo has inadequate lighting or is obscured.">Face photo has poor lighting or is obscured</option>
+            <option value="Multiple persons visible in verification frame.">Multiple persons visible in frame</option>
+            <option value="custom">Other / Custom reason...</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label class="form-label" style="font-size: 12px; font-weight: 700; margin-bottom: 6px; display: block;">Instructor Instructions / Note</label>
+          <textarea id="rejectCustomNote" class="form-input" rows="3" placeholder="Provide instructions to student (e.g. Ensure your camera is level and hold ID flat under direct light)..."></textarea>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button class="btn btn-secondary" id="cancelRejectionBtn" style="padding: 8px 16px; font-size: 13px;">Cancel</button>
+          <button class="btn btn-danger" id="confirmRejectionBtn" style="background: var(--accent-rose); color: white; padding: 8px 18px; font-size: 13px; font-weight: 700;">Confirm Rejection</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="admin.js"></script>
+</body>
+</html>

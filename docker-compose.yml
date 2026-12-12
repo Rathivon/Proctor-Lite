@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  # Core ProctorLite FastAPI Application
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: proctorlite-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=production
+      - DATABASE_URL=postgresql://proctor_user:proctor_secure_password@db:5432/proctorlite_db
+      - REDIS_URL=redis://redis:6379/0
+      - STORAGE_BACKEND=local
+      - STORAGE_DIR=/app/evidence
+      - SECRET_KEY=3c726e39fe5378505df90689879db97fe2c2be12c4834d8c7c2ce67d2370a1ba
+      - OWNER_EMAIL=owner@proctorlite.com
+      - OWNER_PASSWORD=OwnerMaster2026!
+    volumes:
+      - evidence_data:/app/evidence
+      - ./models:/app/models
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  # PostgreSQL 16 Enterprise Database
+  db:
+    image: postgres:16-alpine
+    container_name: proctorlite-db
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=proctorlite_db
+      - POSTGRES_USER=proctor_user
+      - POSTGRES_PASSWORD=proctor_secure_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U proctor_user -d proctorlite_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache & Telemetry Message Broker
+  redis:
+    image: redis:7-alpine
+    container_name: proctorlite-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  # MinIO Object Storage (S3-Compatible Evidence Vault)
+  minio:
+    image: minio/minio:latest
+    container_name: proctorlite-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9002:9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    volumes:
+      - minio_data:/data
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  evidence_data:

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProctorLite - Proctored Assessment</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
+</head>
+<body style="background: var(--bg-primary); color: var(--text-primary);">
+  <!-- Header Bar -->
+  <header style="background: var(--bg-card); border-bottom: 1px solid var(--border-subtle); padding: 14px 36px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; transition: var(--transition-normal);">
+    <a href="index.html" class="logo-container" style="display: flex; align-items: center; gap: 12px; text-decoration: none;">
+      <div style="width: 36px; height: 36px; background: linear-gradient(135deg, #38bdf8, #4f46e5); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 16px;">P</div>
+      <div>
+        <span style="font-size: 18px; font-weight: 800; color: var(--text-primary); font-family: var(--font-display);">ProctorLite</span>
+        <span class="badge badge-active" style="margin-left: 6px; font-size: 10px;">EXAM IN PROGRESS</span>
+      </div>
+    </a>
+
+    <div style="display: flex; align-items: center; gap: 18px;">
+      <div style="font-size: 13px; color: var(--text-secondary);">
+        Candidate: <strong id="candidateDisplay" style="color: var(--text-primary);">--</strong>
+      </div>
+      <div style="font-size: 13px; color: var(--text-secondary);">
+        Exam: <strong id="examDisplay" style="color: var(--accent-indigo); font-family: var(--font-mono);">--</strong>
+      </div>
+      
+      <!-- Countdown Timer Pill -->
+      <div class="timer-pill" style="background: var(--accent-purple-bg); border: 1px solid var(--accent-purple-border); padding: 6px 16px; border-radius: 20px; font-weight: 800; color: var(--accent-purple); font-family: var(--font-mono); font-size: 15px;" id="timerDisplay">
+        30:00
+      </div>
+
+      <!-- Theme Toggle Switcher -->
+      <button type="button" class="theme-toggle-btn" id="themeToggleBtn" title="Toggle Theme" style="padding: 5px 12px; font-size: 12px;">
+        <span>🌙</span> <span>Dark Mode</span>
+      </button>
+
+      <button type="button" id="fullscreenBtn" class="btn btn-secondary" style="font-size: 12px; padding: 6px 12px;">
+        ⛶ Fullscreen
+      </button>
+    </div>
+  </header>
+
+  <!-- Security Warning Banner (Hidden by default) -->
+  <div id="warningBanner" class="warning-banner" style="display: none; margin: 20px 36px 0 36px;">
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <span style="font-size: 24px;">⚠️</span>
+      <div>
+        <strong id="warningTitle" style="display: block; font-size: 14px;">Security Violation Alert</strong>
+        <span id="warningMessage" style="font-size: 13px;">Please stay focused on the assessment. A screenshot evidence frame has been recorded.</span>
+      </div>
+    </div>
+    <button type="button" onclick="document.getElementById('warningBanner').style.display='none'" style="background: none; border: none; color: inherit; font-size: 20px; cursor: pointer; padding: 4px;">✕</button>
+  </div>
+
+  <!-- Main Exam Content Layout -->
+  <div class="exam-layout">
+    <!-- Left Column: Assessment Questionnaire & Question Palette -->
+    <div>
+      <!-- Question Navigator Palette -->
+      <div class="question-palette-container" id="questionPaletteContainer">
+        <div class="palette-header">
+          <div class="palette-title">
+            <span>📑</span> Question Navigator
+          </div>
+          <div class="palette-pills">
+            <span class="palette-status-pill answered" id="paletteAnsweredCount">0 Answered</span>
+            <span class="palette-status-pill review" id="paletteReviewCount">0 For Review</span>
+            <span class="palette-status-pill unanswered" id="paletteRemainingCount">0 Remaining</span>
+          </div>
+        </div>
+        <div class="palette-grid" id="questionPaletteGrid">
+          <!-- Populated dynamically via app.js -->
+        </div>
+      </div>
+
+      <div class="glass-panel" style="margin-bottom: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 16px;">
+          <div>
+            <h2 id="examSectionTitle" style="font-size: 20px; font-weight: 800; color: var(--text-primary); margin-bottom: 4px;">Assessment Questions</h2>
+            <span id="examSectionDesc" style="color: var(--text-secondary); font-size: 13px;">Answer all questions carefully. Your browser activity and webcam stream are monitored.</span>
+          </div>
+          <div style="text-align: right;">
+            <span style="font-size: 12px; color: var(--text-muted); font-weight: 700;">PROGRESS</span>
+            <div id="progressLabel" style="font-size: 14px; font-weight: 800; color: var(--accent-indigo);">0 / 0 Answered</div>
+          </div>
+        </div>
+
+        <!-- Dynamic Questions Container -->
+        <div id="dynamicQuestionsContainer">
+          <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+            Loading exam questions...
+          </div>
+        </div>
+
+        <!-- Submit Exam Button -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 28px; border-top: 1px solid var(--border-subtle); padding-top: 20px; flex-wrap: wrap; gap: 14px;">
+          <div style="font-size: 13px; color: var(--text-secondary);">
+            <span>Review your answers before submitting. Action is irreversible.</span>
+          </div>
+          <button type="button" id="submitExamBtn" class="btn btn-primary" style="padding: 12px 28px; font-size: 15px;">
+            ✅ Submit Assessment Answers
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Live Proctor Telemetry & Monitoring Sidecar -->
+    <div>
+      <!-- Live Video Proctoring Tile -->
+      <div class="glass-panel" style="margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <span style="font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--text-secondary);">Proctor Camera Feed</span>
+          <span class="badge badge-active" style="font-size: 10px;"><span class="pulse-dot"></span> LIVE</span>
+        </div>
+
+        <div class="webcam-container" style="height: 180px; margin-bottom: 14px;">
+          <video id="webcamVideo" autoplay playsinline muted></video>
+          <div class="webcam-face-guide"></div>
+        </div>
+
+        <!-- Risk Score Visual Meter -->
+        <div style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Integrity Suspicion Score</span>
+            <strong id="riskScoreVal" style="font-size: 14px; font-weight: 800; color: var(--accent-emerald); font-family: var(--font-mono);">0.0 / 15.0</strong>
+          </div>
+          <div class="risk-meter-bg">
+            <div id="riskMeterBar" class="risk-meter-fill" style="width: 0%; background: var(--accent-emerald);"></div>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-top: 6px;">
+            <span>Clean: &lt;8.0</span>
+            <span>Warning: 8-14</span>
+            <span style="color: var(--accent-rose); font-weight: 700;">Flagged: &ge;15</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Security Checklist Card -->
+      <div class="glass-panel">
+        <h4 style="font-size: 13px; font-weight: 800; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 12px;">Active Security Traps</h4>
+        <ul style="list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--text-secondary);">
+          <li style="display: flex; align-items: center; gap: 8px;">
+            <span style="color: var(--accent-emerald);">✔</span> Tab Visibility & Blur Screenshot Sensor
+          </li>
+          <li style="display: flex; align-items: center; gap: 8px;">
+            <span style="color: var(--accent-emerald);">✔</span> Multi-Monitor & Device Detection
+          </li>
+          <li style="display: flex; align-items: center; gap: 8px;">
+            <span style="color: var(--accent-emerald);">✔</span> Mobile Phone & Vision Detector
+          </li>
+          <li style="display: flex; align-items: center; gap: 8px;">
+            <span style="color: var(--accent-emerald);">✔</span> Hotkeys & Copy-Paste Trap
+          </li>
+        </ul>
+        <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: space-between; font-size: 12px;">
+          <span>Violations Logged:</span>
+          <strong id="violationCount" style="color: var(--accent-rose); font-family: var(--font-mono);">0</strong>
+        </div>
+        <div style="margin-top: 6px; display: flex; justify-content: space-between; font-size: 12px;">
+          <span>Telemetry Stream:</span>
+          <strong id="wsStatus" style="color: var(--accent-emerald);">Active</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SUBMISSION CONFIRMATION -->
+  <div id="submitConfirmModal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 520px; padding: 28px;">
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+        <span style="font-size: 28px;">📋</span>
+        <div>
+          <h3 style="font-size: 18px; font-weight: 800; color: var(--text-primary);">Confirm Assessment Submission</h3>
+          <span style="font-size: 12px; color: var(--text-secondary);">Review your answering status before certifying completion.</span>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0;">
+        <div style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; text-align: center;">
+          <div style="font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Answered</div>
+          <div id="confirmAnsweredCount" style="font-size: 20px; font-weight: 800; color: var(--accent-indigo); margin-top: 4px;">0</div>
+        </div>
+        <div style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; text-align: center;">
+          <div style="font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">For Review</div>
+          <div id="confirmReviewCount" style="font-size: 20px; font-weight: 800; color: var(--accent-amber); margin-top: 4px;">0</div>
+        </div>
+        <div style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; text-align: center;">
+          <div style="font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Unanswered</div>
+          <div id="confirmRemainingCount" style="font-size: 20px; font-weight: 800; color: var(--accent-rose); margin-top: 4px;">0</div>
+        </div>
+      </div>
+
+      <div id="confirmWarningAlert" style="display: none; background: var(--accent-amber-bg); border: 1px solid var(--accent-amber-border); color: var(--accent-amber); padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 18px;">
+        ⚠️ You still have unanswered questions. Are you sure you want to finish now?
+      </div>
+
+      <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('submitConfirmModal').classList.remove('active')">
+          ← Review Questions
+        </button>
+        <button type="button" id="confirmFinalSubmitBtn" class="btn btn-primary" style="background: var(--accent-emerald);">
+          🚀 Confirm & Finalize
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TAB SWITCH WARNING (7-STRIKE ENFORCEMENT) -->
+  <div id="tabSwitchWarningModal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 500px; text-align: center; padding: 32px 28px; border: 2px solid var(--accent-amber); box-shadow: 0 0 30px rgba(245, 158, 11, 0.25);">
+      <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); display: inline-flex; align-items: center; justify-content: center; font-size: 32px; margin-bottom: 16px;">
+        ⚠️
+      </div>
+      <h3 style="font-size: 22px; font-weight: 800; color: var(--accent-amber); margin-bottom: 8px;">
+        WARNING: Tab Switch Detected (<span id="tabSwitchCountDisplay">1</span> / 7)
+      </h3>
+      <p style="font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 20px;">
+        You have navigated away from the active exam window. A full desktop screenshot and incident timestamp have been logged to your proctoring file.
+      </p>
+
+      <div style="background: rgba(239, 68, 68, 0.12); border: 1.5px solid var(--accent-rose); border-radius: 8px; padding: 14px; margin-bottom: 24px; text-align: left;">
+        <div style="color: var(--accent-rose); font-weight: 800; font-size: 13px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
+          <span>🚨</span> EXAM INTEGRITY POLICY:
+        </div>
+        <div style="font-size: 13px; color: var(--text-primary); line-height: 1.5;">
+          You have <strong id="tabRemainingDisplay" style="color: var(--accent-rose); font-weight: 800;">6</strong> tab switches remaining. Reaching <strong>7 tab switches</strong> will automatically <strong>TERMINATE</strong> your assessment immediately and submit it as confirmed cheating.
+        </div>
+      </div>
+
+      <button type="button" id="ackTabWarningBtn" class="btn btn-primary" style="width: 100%; padding: 14px; font-size: 15px; font-weight: 800; background: var(--accent-amber); border-color: var(--accent-amber); color: #000;">
+        I Understand — Resume Fullscreen Exam
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: FULLSCREEN SUSPENSION ENFORCEMENT -->
+  <div id="fullscreenEnforceModal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 480px; text-align: center; padding: 32px;">
+      <span style="font-size: 40px; display: block; margin-bottom: 12px;">⚠️</span>
+      <h3 style="font-size: 20px; font-weight: 800; color: var(--accent-rose); margin-bottom: 8px;">Fullscreen Focus Required</h3>
+      <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 20px;">
+        To maintain examination integrity, you must remain in full-screen mode at all times. Exiting fullscreen has been logged to the proctoring audit log.
+      </p>
+      <button type="button" id="resumeFullscreenBtn" class="btn btn-primary" style="padding: 12px 24px; font-size: 14px;">
+        ⛶ Resume Fullscreen Assessment
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: PROCTOR DIRECT WARNING MESSAGE -->
+  <div id="proctorMessageModal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 480px; text-align: center; padding: 28px 24px; border-left: 5px solid var(--accent-amber);">
+      <div style="font-size: 32px; margin-bottom: 12px;">👨‍🏫</div>
+      <h3 style="font-size: 20px; font-weight: 800; color: var(--text-primary); margin-bottom: 8px;">Proctor Live Message</h3>
+      <div id="proctorMessageText" style="font-size: 14px; color: var(--text-secondary); background: var(--bg-secondary); padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); margin-bottom: 20px;">
+        Please look straight at your webcam.
+      </div>
+      <button type="button" id="ackProctorMessageBtn" class="btn btn-primary" style="width: 100%;">
+        I Understand & Resume Assessment
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: EXAM SUBMISSION RESULT & INTEGRITY SCORECARD -->
+  <div id="examResultModal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 600px; text-align: center; padding: 36px 32px;">
+      <div style="width: 60px; height: 60px; background: var(--accent-emerald-bg); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; margin: 0 auto 16px auto;" id="resultStatusIcon">
+        🎉
+      </div>
+
+      <h2 id="resultTitle" style="font-size: 26px; font-weight: 800; margin-bottom: 6px; color: var(--text-primary);">Exam Submitted!</h2>
+      <p id="resultSub" style="color: var(--text-secondary); font-size: 14px; margin-bottom: 24px;">Your assessment answers have been graded and recorded in the database.</p>
+
+      <!-- Dual Score Cards -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 24px;">
+        <div style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 18px;">
+          <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Academic Exam Score</div>
+          <div id="resultScoreVal" style="font-size: 28px; font-weight: 800; color: var(--accent-indigo); margin-top: 4px; font-family: var(--font-display);">0 / 100</div>
+          <div id="resultPercentageVal" style="font-size: 13px; font-weight: 700; color: var(--text-secondary); margin-top: 2px;">(0%)</div>
+        </div>
+
+        <div style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 18px;">
+          <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Proctoring Integrity</div>
+          <div id="resultCheatingBadge" class="badge badge-clean" style="margin-top: 10px; font-size: 13px; padding: 6px 14px;">CLEAN</div>
+          <div id="resultViolationsSummary" style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">0 Violations</div>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+        <a id="resultViewReportBtn" href="#" target="_blank" class="btn btn-secondary">🌐 View HTML Audit Report</a>
+        <a href="student_dashboard.html" class="btn btn-primary">📊 View in My Dashboard</a>
+        <a href="index.html" class="btn btn-secondary">Exit</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offscreen Capture Canvases -->
+  <canvas id="captureCanvas" width="640" height="480" style="display: none;"></canvas>
+  <canvas id="screenCanvas" width="1280" height="720" style="display: none;"></canvas>
+
+  <script src="app.js"></script>
+</body>
+</html>
