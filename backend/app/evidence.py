@@ -8,7 +8,9 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional, Tuple, Dict, Any, List
 
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-EVIDENCE_DIR = os.getenv("EVIDENCE_DIR", os.path.join(_BASE_DIR, "evidence"))
+_IS_VERCEL = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+_DEFAULT_EVIDENCE_DIR = "/tmp/proctorlite_data/evidence" if _IS_VERCEL else os.path.join(_BASE_DIR, "evidence")
+EVIDENCE_DIR = os.getenv("EVIDENCE_DIR", _DEFAULT_EVIDENCE_DIR)
 MAX_SESSION_BYTES = 50 * 1024 * 1024  # 50 MB limit
 RETENTION_DAYS = 30  # 30 days retention
 

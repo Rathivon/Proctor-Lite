@@ -16,7 +16,7 @@ from backend.app.db import (
     create_exam, get_exam, get_exam_by_code, list_exams, delete_exam,
     update_session_status
 )
-from backend.app.evidence import cleanup_old_evidence
+from backend.app.evidence import EVIDENCE_DIR, cleanup_old_evidence
 from backend.app.report import generate_report_html, generate_report_pdf
 
 from backend.app.config import settings
@@ -46,7 +46,7 @@ latest_live_frames: Dict[str, str] = {}
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
-    os.makedirs("evidence", exist_ok=True)
+    os.makedirs(EVIDENCE_DIR, exist_ok=True)
     cleanup_old_evidence()
     yield
 
@@ -448,10 +448,11 @@ async def disallow_exam_on_admin():
 
 # Static Files
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-_EVIDENCE_DIR = os.path.join(_BASE_DIR, "evidence")
+_EVIDENCE_DIR = EVIDENCE_DIR
 _FRONTEND_DIR = os.path.join(_BASE_DIR, "frontend")
 os.makedirs(_EVIDENCE_DIR, exist_ok=True)
-os.makedirs(_FRONTEND_DIR, exist_ok=True)
+if not os.path.isdir(_FRONTEND_DIR):
+    os.makedirs(_FRONTEND_DIR, exist_ok=True)
 
 app.mount("/evidence", StaticFiles(directory=_EVIDENCE_DIR), name="evidence")
 app.mount("/", StaticFiles(directory=_FRONTEND_DIR, html=True), name="frontend")

@@ -6,10 +6,22 @@ from datetime import datetime, timezone
 from typing import List, Dict, Any, Optional
 
 def get_db_path(db_path: Optional[str] = None) -> str:
-    return db_path or os.getenv("DB_PATH", "proctorlite.db")
+    if db_path:
+        return db_path
+    env_path = os.getenv("DB_PATH")
+    if env_path:
+        return env_path
+    if os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
+        vercel_dir = "/tmp/proctorlite_data"
+        os.makedirs(vercel_dir, exist_ok=True)
+        return os.path.join(vercel_dir, "proctorlite.db")
+    return "proctorlite.db"
 
 def get_connection(db_path: Optional[str] = None) -> sqlite3.Connection:
     target_path = get_db_path(db_path)
+    parent = os.path.dirname(target_path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
     conn = sqlite3.connect(target_path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")

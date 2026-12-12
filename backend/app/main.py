@@ -20,7 +20,7 @@ from backend.app.db import (
     reap_stale_sessions
 )
 from backend.app.evidence import (
-    decode_base64_frame, save_evidence_image, save_screenshot_evidence,
+    EVIDENCE_DIR, decode_base64_frame, save_evidence_image, save_screenshot_evidence,
     face_analyzer, violation_throttler, cleanup_old_evidence
 )
 from backend.app.report import generate_report_html, generate_report_pdf
@@ -82,7 +82,7 @@ async def lifespan(app: FastAPI):
     # Initialize enterprise database & models
     init_db_models()
     seed_enterprise_data()
-    os.makedirs("evidence", exist_ok=True)
+    os.makedirs(EVIDENCE_DIR, exist_ok=True)
     cleanup_old_evidence()
     yield
 
@@ -899,10 +899,11 @@ async def websocket_admin(websocket: WebSocket, token: Optional[str] = Query(Non
 
 # Mount Static Files
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-_EVIDENCE_DIR = os.path.join(_BASE_DIR, "evidence")
+_EVIDENCE_DIR = EVIDENCE_DIR
 _FRONTEND_DIR = os.path.join(_BASE_DIR, "frontend")
 os.makedirs(_EVIDENCE_DIR, exist_ok=True)
-os.makedirs(_FRONTEND_DIR, exist_ok=True)
+if not os.path.isdir(_FRONTEND_DIR):
+    os.makedirs(_FRONTEND_DIR, exist_ok=True)
 
 app.mount("/evidence", StaticFiles(directory=_EVIDENCE_DIR), name="evidence")
 app.mount("/", StaticFiles(directory=_FRONTEND_DIR, html=True), name="frontend")

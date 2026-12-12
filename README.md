@@ -8,7 +8,7 @@ Lightweight webcam-based online exam proctoring web application using computer v
    ```bash
    python -m venv venv
    source venv/bin/activate  # On Windows: venv\Scripts\activate
-   pip install -r requirements.txt
+   pip install -r requirements-ml.txt
    ```
 
 2. Download `face_landmarker.task` into `models/`:

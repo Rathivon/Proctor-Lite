@@ -4,8 +4,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field
 
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-_DEFAULT_V3_DB = os.path.join(_BASE_DIR, "proctorlite_v3.db").replace("\\", "/")
-_DEFAULT_V2_DB = os.path.join(_BASE_DIR, "proctorlite.db").replace("\\", "/")
+_IS_VERCEL = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+_WRITABLE_DIR = "/tmp/proctorlite_data" if _IS_VERCEL else _BASE_DIR
+if _IS_VERCEL:
+    os.makedirs(_WRITABLE_DIR, exist_ok=True)
+_DEFAULT_V3_DB = os.path.join(_WRITABLE_DIR, "proctorlite_v3.db").replace("\\", "/")
+_DEFAULT_V2_DB = os.path.join(_WRITABLE_DIR, "proctorlite.db").replace("\\", "/")
 
 class Settings(BaseSettings):
     # App

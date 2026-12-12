@@ -1,0 +1,8 @@
+[project]
+name = "proctorlite"
+version = "3.0.0"
+description = "ProctorLite AI-powered online exam proctoring platform"
+requires-python = ">=3.11"
+
+[tool.vercel]
+entrypoint = "backend.app.main:app"

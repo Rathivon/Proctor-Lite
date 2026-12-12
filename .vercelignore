@@ -1,0 +1,15 @@
+.env
+.env.*
+*.db
+*.sqlite
+*.sqlite3
+evidence/
+reports/
+tests/
+scratch/
+yolov8n.pt
+models/face_landmarker.task
+__pycache__/
+.pytest_cache/
+venv/
+.venv/
