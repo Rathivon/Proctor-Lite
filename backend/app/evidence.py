@@ -18,12 +18,33 @@ EVIDENCE_DIR = os.getenv("EVIDENCE_DIR", _DEFAULT_EVIDENCE_DIR)
 MAX_SESSION_BYTES = 50 * 1024 * 1024  # 50 MB limit
 RETENTION_DAYS = settings.RETENTION_DAYS_EVIDENCE
 
-# Load OpenCV Haar Cascades
-FRONTAL_FACE_CASCADE_PATH = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-PROFILE_FACE_CASCADE_PATH = cv2.data.haarcascades + "haarcascade_profileface.xml"
+# Load OpenCV Haar Cascades (compatible across OpenCV 4.x / 5.x headless wheels)
+def _load_haar_cascade(xml_name: str):
+    cascade_cls = getattr(cv2, "CascadeClassifier", None)
+    if cascade_cls is None:
+        objdetect = getattr(cv2, "objdetect", None)
+        cascade_cls = getattr(objdetect, "CascadeClassifier", None) if objdetect is not None else None
+    haarcascades_dir = getattr(getattr(cv2, "data", None), "haarcascades", "")
+    if cascade_cls is None or not haarcascades_dir:
+        return None
+    path = os.path.join(haarcascades_dir, xml_name)
+    if not os.path.exists(path):
+        return None
+    try:
+        classifier = cascade_cls(path)
+        return classifier if not classifier.empty() else None
+    except Exception:
+        return None
 
-frontal_cascade = cv2.CascadeClassifier(FRONTAL_FACE_CASCADE_PATH)
-profile_cascade = cv2.CascadeClassifier(PROFILE_FACE_CASCADE_PATH)
+
+def _detect_faces(classifier, gray_frame: np.ndarray, **kwargs):
+    if classifier is None:
+        return ()
+    return classifier.detectMultiScale(gray_frame, **kwargs)
+
+
+frontal_cascade = _load_haar_cascade("haarcascade_frontalface_default.xml")
+profile_cascade = _load_haar_cascade("haarcascade_profileface.xml")
 
 def sanitize_filename(name: str) -> str:
     return re.sub(r'[^a-zA-Z0-9_\-.]', '_', name)
@@ -123,7 +144,7 @@ def verify_face_against_anchor(frame: np.ndarray, anchor_data: Dict[str, Any], m
 
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     gray = cv2.equalizeHist(gray)
-    faces = frontal_cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5, minSize=(60, 60))
+    faces = _detect_faces(frontal_cascade, gray, scaleFactor=1.1, minNeighbors=5, minSize=(60, 60))
 
     if len(faces) == 0:
         return False, 0.0, "No face visible in frame to verify against enrolled anchor"
@@ -207,11 +228,12 @@ class HaarFaceAnalyzer:
         gray = cv2.equalizeHist(gray)
 
         # Detect frontal faces
-        frontal_faces = frontal_cascade.detectMultiScale(
+        frontal_faces = _detect_faces(
+            frontal_cascade,
             gray,
             scaleFactor=1.1,
             minNeighbors=5,
-            minSize=(60, 60)
+            minSize=(60, 60),
         )
 
         face_count = len(frontal_faces)
@@ -231,8 +253,12 @@ class HaarFaceAnalyzer:
 
         if face_count == 0:
             # Check profile face to distinguish turned head from completely missing
-            profile_faces = profile_cascade.detectMultiScale(
-                gray, scaleFactor=1.1, minNeighbors=4, minSize=(60, 60)
+            profile_faces = _detect_faces(
+                profile_cascade,
+                gray,
+                scaleFactor=1.1,
+                minNeighbors=4,
+                minSize=(60, 60),
             )
             if len(profile_faces) > 0:
                 counts["head_turn"] += 1
@@ -313,7 +339,7 @@ def extract_face_anchor(frame: np.ndarray) -> Tuple[bool, Optional[str], Optiona
 
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     gray = cv2.equalizeHist(gray)
-    faces = frontal_cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5, minSize=(60, 60))
+    faces = _detect_faces(frontal_cascade, gray, scaleFactor=1.1, minNeighbors=5, minSize=(60, 60))
 
     if len(faces) == 0:
         return False, "No face detected in photo. Please ensure face is well-lit and directly facing camera.", None
