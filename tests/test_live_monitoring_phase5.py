@@ -15,6 +15,14 @@ def setup_test_db():
     os.environ["DB_PATH"] = TEST_DB
     os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB}"
     init_db(TEST_DB)
+    import sqlite3
+    with sqlite3.connect(TEST_DB) as conn:
+        for tbl in ("events_v3", "sessions_v3"):
+            try:
+                conn.execute(f"DELETE FROM {tbl}")
+            except sqlite3.OperationalError:
+                pass
+        conn.commit()
     yield
     if os.path.exists(TEST_DB):
         try:

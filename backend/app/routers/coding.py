@@ -5,7 +5,7 @@ import subprocess
 import sys
 import tempfile
 import os
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Tuple
 from pydantic import BaseModel, Field
 from fastapi import APIRouter, HTTPException, status, Depends
 
@@ -60,6 +60,9 @@ class CodeExecutionSummary(BaseModel):
     results: List[TestCaseResult]
     error_message: Optional[str] = None
 
+Tuple_Validation = Tuple[bool, str]
+
+
 def validate_python_code_security(source_code: str) -> Tuple_Validation:
     """
     Parses Python source code into an AST and inspects for forbidden imports,
@@ -93,7 +96,6 @@ def validate_python_code_security(source_code: str) -> Tuple_Validation:
 
     return True, ""
 
-Tuple_Validation = tuple[bool, str]
 
 def execute_python_sandbox(
     candidate_code: str,
