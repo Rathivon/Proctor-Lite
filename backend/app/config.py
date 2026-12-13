@@ -16,8 +16,12 @@ _DEFAULT_V2_DB = os.path.join(_WRITABLE_DIR, "proctorlite.db").replace("\\", "/"
 
 
 def _normalize_database_url(raw_url: str) -> str:
-    """Enforce sslmode=require for Supabase PostgreSQL pooler connections."""
+    """Normalize Postgres schemes for psycopg2 and enforce sslmode=require for Supabase."""
     url = (raw_url or "").strip()
+    if url.startswith("postgres://"):
+        url = "postgresql+psycopg2://" + url[len("postgres://"):]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+psycopg2://" + url[len("postgresql://"):]
     if "supabase.com" in url and "sslmode=" not in url:
         sep = "&" if "?" in url else "?"
         url = f"{url}{sep}sslmode=require"
