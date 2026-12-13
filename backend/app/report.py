@@ -1,7 +1,7 @@
 import os
 import base64
 from datetime import datetime
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional, Tuple
 
 def generate_report_html(session: Dict[str, Any], events: List[Dict[str, Any]], base_dir: str = ".") -> str:
     """Generates a standalone HTML report with inline styles and base64 evidence images."""
