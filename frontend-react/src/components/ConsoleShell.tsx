@@ -98,30 +98,17 @@ export const ConsoleShell: React.FC<ConsoleShellProps> = ({
     .toUpperCase();
 
   return (
-    <div className="admin-layout" data-console={consoleKind}>
+    <div className="admin-layout-wrapper" data-console={consoleKind}>
       <aside className={`admin-sidebar ${drawerOpen ? 'mobile-open' : ''}`}>
         <div className="sidebar-brand">
-          <div
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: 'var(--radius-sm)',
-              background: 'var(--accent-primary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#fff',
-              fontWeight: 700,
-              flexShrink: 0,
-            }}
-          >
+          <div className="sidebar-brand-icon">
             <ShieldCheck size={18} />
           </div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--sidebar-text-active)', fontFamily: 'var(--font-display)' }}>
+            <div className="sidebar-brand-text">
               {brandTitle}
             </div>
-            <div style={{ fontSize: 10.5, color: 'var(--sidebar-text)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+            <div className="sidebar-brand-sub">
               {brandSubtitle}
             </div>
           </div>
@@ -137,13 +124,12 @@ export const ConsoleShell: React.FC<ConsoleShellProps> = ({
                 onTabChange(item.id);
                 setDrawerOpen(false);
               }}
-              style={{ width: '100%', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer' }}
             >
-              {item.icon}
+              <span className="nav-icon">{item.icon}</span>
               <span style={{ flex: 1 }}>{item.label}</span>
               {item.badge !== undefined && Number(item.badge) > 0 && (
                 <span
-                  className="nav-badge"
+                  className="nav-badge-pill"
                   style={
                     item.badgeTone === 'danger'
                       ? { background: 'var(--accent-rose-bg)', color: 'var(--accent-rose)', borderColor: 'var(--accent-rose-border)' }
@@ -160,14 +146,14 @@ export const ConsoleShell: React.FC<ConsoleShellProps> = ({
         </nav>
 
         <div className="sidebar-footer">
-          <div className="sidebar-status-card">
+          <div className="sidebar-ai-card">
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-              <span className="badge badge-active" style={{ fontSize: 10 }}>
+              <span className="sidebar-ai-badge">
                 {roleLabel}
               </span>
             </div>
-            <div style={{ fontWeight: 600, fontSize: 12.5, color: 'var(--sidebar-text-active)' }}>{sidebarFooterTitle}</div>
-            <div style={{ fontSize: 11, color: 'var(--sidebar-text)', marginTop: 2, lineHeight: 1.4 }}>
+            <div className="sidebar-ai-title">{sidebarFooterTitle}</div>
+            <div className="sidebar-ai-sub">
               {sidebarFooterDesc}
             </div>
           </div>
@@ -184,7 +170,7 @@ export const ConsoleShell: React.FC<ConsoleShellProps> = ({
 
       {searchOpen && <div className="gs-react-backdrop" onClick={() => setSearchOpen(false)} />}
 
-      <div className="admin-main-wrapper">
+      <div className="admin-main-container">
         <header className="admin-topbar">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1 }}>
             <button
@@ -201,6 +187,7 @@ export const ConsoleShell: React.FC<ConsoleShellProps> = ({
                 <Search size={15} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
                 <input
                   type="text"
+                  className="search-box-input"
                   value={searchQuery}
                   onFocus={() => setSearchOpen(true)}
                   onChange={e => {
@@ -208,9 +195,8 @@ export const ConsoleShell: React.FC<ConsoleShellProps> = ({
                     if (!searchOpen) setSearchOpen(true);
                   }}
                   placeholder={searchPlaceholder}
-                  style={{ width: '100%', background: 'transparent', border: 'none', color: 'var(--text-primary)', outline: 'none', fontSize: 13 }}
                 />
-                <span className="search-kbd">Ctrl K</span>
+                <span className="search-shortcut-pill">Ctrl K</span>
               </div>
 
               {searchOpen && (
@@ -338,7 +324,7 @@ export const ConsoleShell: React.FC<ConsoleShellProps> = ({
           </div>
         </header>
 
-        <main className="admin-content">{children}</main>
+        <main className="admin-content-body">{children}</main>
       </div>
     </div>
   );

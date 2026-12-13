@@ -19,10 +19,12 @@ const PortalRouter: React.FC = () => {
 
   if (preview) {
     return (
-      <Suspense fallback={<LoadingScreen />}>
-        <PreviewBanner />
-        {preview.portalType === 'admin' ? <AdminConsole /> : <StudentPortal />}
-      </Suspense>
+      <div className="has-preview">
+        <Suspense fallback={<LoadingScreen />}>
+          <PreviewBanner />
+          {preview.portalType === 'admin' ? <AdminConsole /> : <StudentPortal />}
+        </Suspense>
+      </div>
     );
   }
 

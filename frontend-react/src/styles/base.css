@@ -203,7 +203,8 @@
   --accent-slate-border: #d4d0c4;
 }
 
-[data-console="owner"][data-theme="dark"] {
+[data-console="owner"][data-theme="dark"],
+[data-theme="dark"] [data-console="owner"] {
   --bg-primary: #0e0e0c;
   --bg-secondary: #161512;
   --bg-card: #1b1a16;
