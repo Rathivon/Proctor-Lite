@@ -1,0 +1,7 @@
+# Namespace isolates all ProctorLite Kubernetes resources cleanly inside the cluster
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: proctorlite
+  labels:
+    app.kubernetes.io/part-of: proctorlite

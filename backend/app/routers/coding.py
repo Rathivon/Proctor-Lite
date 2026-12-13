@@ -9,6 +9,10 @@ from typing import List, Dict, Any, Optional
 from pydantic import BaseModel, Field
 from fastapi import APIRouter, HTTPException, status, Depends
 
+from backend.app.core.tenants import resolve_tenant_context
+from backend.app.core.permissions import enforce_module_enabled
+from backend.app.models.tenant import Tenant
+
 router = APIRouter(prefix="/api/v1/coding", tags=["Secure Coding Examination Engine"])
 
 # Forbidden Python AST Nodes & Imports for Sandbox Security
@@ -280,11 +284,16 @@ print(json.dumps(results))
                 pass
 
 @router.post("/run", response_model=CodeExecutionSummary)
-def run_sample_code(req: RunCodeRequest):
+def run_sample_code(
+    req: RunCodeRequest,
+    tenant: Optional[Tenant] = Depends(resolve_tenant_context),
+):
     """
     Candidate endpoint: Runs candidate code against visible sample test cases.
     Hidden test cases are excluded to protect evaluation integrity.
     """
+    if tenant is not None:
+        enforce_module_enabled(tenant.config_json, "coding_module")
     if not req.code.strip():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Source code cannot be empty.")
 
@@ -299,11 +308,16 @@ def run_sample_code(req: RunCodeRequest):
     )
 
 @router.post("/evaluate", response_model=CodeExecutionSummary)
-def evaluate_full_code_submission(req: RunCodeRequest):
+def evaluate_full_code_submission(
+    req: RunCodeRequest,
+    tenant: Optional[Tenant] = Depends(resolve_tenant_context),
+):
     """
     Assessment evaluation endpoint: Runs candidate code against both visible and hidden test cases,
     returning final marks and passing percentages.
     """
+    if tenant is not None:
+        enforce_module_enabled(tenant.config_json, "coding_module")
     if not req.code.strip():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Source code cannot be empty.")
 

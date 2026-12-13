@@ -1,0 +1,21 @@
+# Ingress routes external HTTP/WebSocket traffic cleanly into proctorlite-api-svc
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: proctorlite-ingress
+  namespace: proctorlite
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  rules:
+    - host: proctorlite.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: proctorlite-api-svc
+                port:
+                  number: 80

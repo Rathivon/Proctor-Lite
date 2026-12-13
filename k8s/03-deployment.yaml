@@ -1,0 +1,48 @@
+# Deployment manages replicated FastAPI pods with rolling updates & health probes
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: proctorlite-api
+  namespace: proctorlite
+  labels:
+    app: proctorlite-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: proctorlite-api
+  template:
+    metadata:
+      labels:
+        app: proctorlite-api
+    spec:
+      containers:
+        - name: api
+          image: proctorlite-api:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: proctorlite-config
+            - secretRef:
+                name: proctorlite-secrets
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "150m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 20

@@ -1,7 +1,7 @@
 # ProctorLite — Confirmed Global Blueprint (Binding Specification)
 
-**Locked:** `2026-12-13T02:24:30+05:30`  
-**Rule:** This document reflects every architectural, RBAC, UI, and infrastructure decision explicitly confirmed by the project owner.
+**Updated:** `2026-12-13T19:45:00+05:30`  
+**Rule:** This document reflects every architectural, RBAC, UI, Preview, and infrastructure decision explicitly confirmed by the project owner.
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Layer | Technology / Platform | Purpose |
 | :--- | :--- | :--- |
-| **Frontend** | **React + Vite (TypeScript)** deployed on **Vercel** | Modular global SaaS frontend importing existing `style.css` verbatim (**zero unintended visual design changes**) |
+| **Frontend** | **React + Vite (TypeScript)** deployed on **Vercel** | Modular global SaaS frontend importing the finalized **Slate & Cobalt + Owner Obsidian/Bronze** light/dark design tokens (`frontend/style.css`) |
 | **Backend** | **Python FastAPI** (unified `backend.app.main:app`) in **Docker** on **Render** | Single cohesive API + WebSocket engine (legacy `admin_main.py` retired) |
 | **Database** | **Supabase PostgreSQL** (`SQLAlchemy` + `Alembic`) | Unified relational DB (`tenant_id` scoped everywhere; local SQLite kept only for offline unit tests) |
 | **Cache & Pub/Sub** | **Upstash Redis** (`exciting-pipefish-229748.upstash.io`, TLS `rediss://`) | Session/token store, throttling cooldowns, live WebSocket Pub/Sub fan-out across workers |
@@ -46,10 +46,12 @@ flowchart TD
 
 ---
 
-## 3. Top-to-Bottom Dashboard Rollout Order (Preserving Design)
+## 3. Top-to-Bottom Dashboard Rollout, Impersonation-Free Preview & Permissions
 
-All dashboards preserve the existing `style.css` dark/light glassmorphic aesthetic and are built/upgraded strictly **from top to bottom**:
-1. **Level 1 — Owner Dashboard:** Institution approval/creation, multi-tenant hierarchy explorer (`Institution -> Admins -> Teachers -> Students`), auto-10-char password provisioning & override, white-label customizer, global audit logs.
-2. **Level 2 — Institution Admin Dashboard:** Institution-scoped Teacher & Student provisioning (auto 10-char password + override), Verification Queue, Exam Manager, Live Monitoring, Flagged Sessions, Reports, Institution Settings.
-3. **Level 3 — Teacher / Invigilator Dashboard:** Focused class & proctoring workspace (Verification Queue, Assigned Exams, Live Monitoring & Proctor Controls, Reports — without Admin-level user/password override powers).
-4. **Level 4 — Student Portal & Exam Room:** Onboarding verification + waiting room, Exam Room (7-strike tab switch, fullscreen, browser MediaPipe CV, Pyodide coding runner), Student Dashboard & Report downloads.
+All dashboards use the confirmed **Slate & Cobalt** design system (and **Obsidian / Warm Stone / Burnished Bronze** Owner palette across light and dark modes), eliminate redirect-only navigation, and are built top to bottom without weakening tenant isolation:
+1. **Level 1 — Platform Owner Studio:** Institution creation/approval/verification, **Institutional Selection Hub -> Impersonation-Free Admin & Student Preview** (`X-Preview-Tenant-ID`, default `read_only` mode with audited `authorized_action` unlock and persistent Exit Preview bar), **Granular Per-Institution Module & Capability Permissions Studio**, hierarchy explorer (`Institution -> Admins -> Teachers -> Students`), auto-10-char password provisioning/override, white-label customizer, and tenant-filtered audit logs/telemetry.
+2. **Level 2 — Institution Admin Console:** Preview-aware and permission-gated (`permissions.admin`) workspace for Department Student Roster & Assignment, Verification Queue, Exam Manager, Live Monitoring, Flagged Sessions, consolidated CSV/HTML/PDF Reports, and persisted Institution Settings.
+3. **Level 3 — Teacher / Invigilator Workspace:** Focused class & proctoring workspace strictly constrained by institution capability grants (Verification Queue, Assigned Exams, Live Monitoring & Proctor Controls, Reports — without Admin-level user/tenant override powers).
+4. **Level 4 — Student Portal & Exam Room:** Multi-tenant institution selection + server-backed branding hydration (`/api/v1/tenants/public/{slug}`), safe representative Student Preview for Owners, onboarding verification + profile completion gate, Exam Room (7-strike tab switch, fullscreen, browser MediaPipe WASM CV, Pyodide coding runner), and authenticated Student Dashboard & Report downloads.
+
+*(Full UX audit and permission matrix live in `docs/08_UX_PREVIEW_AND_PERMISSIONS_BLUEPRINT.md`.)*

@@ -8,11 +8,13 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
 from backend.app.core.auth import get_current_user, get_optional_user, require_roles, hash_password
-from backend.app.core.tenants import get_current_tenant
+from backend.app.core.tenants import CallerContext, ensure_writable_context, get_caller_context, get_current_tenant, resolve_tenant_context
+from backend.app.core.permissions import enforce_module_enabled, enforce_role_capability
 from backend.app.core.audit import log_audit_action
 from backend.app.models.user import User, StudentProfile
 from backend.app.models.tenant import Tenant
 from backend.app.models.class_model import AcademicClass
+from backend.app.routers.users import get_missing_student_fields
 from backend.app.evidence import (
     decode_base64_frame,
     extract_face_anchor,
@@ -131,13 +133,29 @@ class VerificationReviewRequest(BaseModel):
     decision: Literal["approved", "rejected", "reupload"]
     rejection_reason: Optional[str] = None
 
+
+class CompleteProfileRequest(BaseModel):
+    student_id: Optional[str] = None
+    email: Optional[str] = None
+    full_name: str
+    enrollment_id: str
+    department: Optional[str] = None
+
+
+class LiveFaceCheckRequest(BaseModel):
+    student_id: Optional[str] = None
+    email: Optional[str] = None
+    face_photo_base64: str
+    device_info: Optional[DeviceInfoPayload] = None
+
 # 1. Student Submission Endpoint
 @router.post("/submit")
 async def submit_onboarding_verification(
     payload: OnboardingSubmitRequest,
     request: Request,
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_optional_user)
+    current_user: Optional[User] = Depends(get_optional_user),
+    resolved_tenant: Optional[Tenant] = Depends(resolve_tenant_context),
 ):
     """
     Candidate submits webcam face photo, ID card photo, and device check information.
@@ -154,8 +172,12 @@ async def submit_onboarding_verification(
     if not target_user and payload.enrollment_id:
         target_user = find_user_by_student_identifier(db, payload.enrollment_id)
 
-    default_tenant = db.query(Tenant).first()
-    tenant_id = default_tenant.id if default_tenant else "default-tenant"
+    active_tenant = resolved_tenant or db.query(Tenant).filter(Tenant.slug == "apex").first() or db.query(Tenant).first()
+    if active_tenant is not None:
+        enforce_module_enabled(active_tenant.config_json, "verification_queue")
+        if not target_user:
+            enforce_role_capability(active_tenant.config_json, "student", "portal.unassigned_entry")
+    tenant_id = active_tenant.id if active_tenant else "default-tenant"
 
     if not target_user:
         # Auto-create candidate in Enterprise DB
@@ -307,19 +329,174 @@ def get_verification_status(
 
     profile = db.query(StudentProfile).filter(StudentProfile.user_id == user.id).first()
     status_val = profile.verification_status if profile else "pending"
-    can_start_exam = (status_val == "approved") and user.is_verified
+    missing_fields = get_missing_student_fields(user, profile)
+    is_preassigned = (status_val == "approved") and user.is_verified
+    can_start_exam = is_preassigned and len(missing_fields) == 0
 
     return {
         "student_id": user.id,
-        "full_name": user.full_name or "Candidate",
+        "full_name": user.full_name or "",
         "email": user.email,
         "enrollment_id": profile.enrollment_id if profile else None,
+        "department": profile.department if profile else None,
         "verification_status": status_val,
+        "is_preassigned": is_preassigned,
+        "missing_fields": missing_fields,
         "can_start_exam": can_start_exam,
         "rejection_reason": profile.rejection_reason if profile else None,
         "verified_at": profile.verified_at.isoformat() if profile and profile.verified_at else None,
         "photo_url": profile.photo_url if profile else None,
         "id_card_url": profile.id_card_url if profile else None
+    }
+
+
+@router.post("/complete-profile")
+def complete_assigned_student_profile(
+    payload: CompleteProfileRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user)
+):
+    """
+    Allows an assigned student whose profile has missing fields (e.g. blank name/roll ID)
+    to fill those required details before live face verification and exam entry.
+    """
+    clean_name = payload.full_name.strip()
+    clean_roll = payload.enrollment_id.strip().upper()
+    if not clean_name or not clean_roll:
+        raise HTTPException(status_code=400, detail="Full name and Roll Number / Enrollment ID are required.")
+
+    target_user: Optional[User] = None
+    if current_user and current_user.role == "student":
+        target_user = current_user
+    elif payload.student_id:
+        target_user = find_user_by_student_identifier(db, payload.student_id)
+    if not target_user and payload.email:
+        target_user = find_user_by_student_identifier(db, payload.email)
+
+    if not target_user or target_user.role != "student":
+        raise HTTPException(status_code=404, detail="Student account not found.")
+
+    profile = db.query(StudentProfile).filter(StudentProfile.user_id == target_user.id).first()
+    if not profile:
+        profile = StudentProfile(
+            user_id=target_user.id,
+            enrollment_id=clean_roll,
+            department=(payload.department or "").strip() or "General",
+            verification_status="pending"
+        )
+        db.add(profile)
+    else:
+        profile.enrollment_id = clean_roll
+        if payload.department and payload.department.strip():
+            profile.department = payload.department.strip()
+
+    target_user.full_name = clean_name
+    db.commit()
+    db.refresh(target_user)
+    db.refresh(profile)
+
+    # Sync completed profile into legacy students table
+    try:
+        from backend.app.db import get_or_create_student
+        get_or_create_student(clean_name, target_user.email, clean_roll)
+    except Exception:
+        pass
+
+    missing = get_missing_student_fields(target_user, profile)
+    can_start = (profile.verification_status == "approved") and target_user.is_verified and len(missing) == 0
+
+    log_audit_action(
+        db,
+        action="verification.profile_completed",
+        actor_user=target_user,
+        resource_type="student_profile",
+        resource_id=profile.id,
+        details_json={"enrollment_id": clean_roll, "department": profile.department},
+        request=request
+    )
+
+    return {
+        "status": "success",
+        "student_id": target_user.id,
+        "full_name": target_user.full_name,
+        "enrollment_id": profile.enrollment_id,
+        "department": profile.department,
+        "verification_status": profile.verification_status,
+        "missing_fields": missing,
+        "can_start_exam": can_start,
+    }
+
+
+@router.post("/live-face-check")
+def preassigned_live_face_check(
+    payload: LiveFaceCheckRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user)
+):
+    """
+    Lightweight live webcam face check for pre-assigned/approved students.
+    Captures & verifies live face anchor without downgrading approved status back to pending.
+    """
+    target_user: Optional[User] = None
+    if current_user and current_user.role == "student":
+        target_user = current_user
+    elif payload.student_id:
+        target_user = find_user_by_student_identifier(db, payload.student_id)
+    if not target_user and payload.email:
+        target_user = find_user_by_student_identifier(db, payload.email)
+
+    if not target_user:
+        raise HTTPException(status_code=404, detail="Student account not found.")
+
+    profile = db.query(StudentProfile).filter(StudentProfile.user_id == target_user.id).first()
+    if not profile or profile.verification_status != "approved" or not target_user.is_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Full identity & ID verification is required for unassigned or unapproved credentials."
+        )
+
+    missing = get_missing_student_fields(target_user, profile)
+    if missing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Please complete missing profile details first: {', '.join(missing)}"
+        )
+
+    face_frame = decode_base64_frame(payload.face_photo_base64)
+    if face_frame is None:
+        raise HTTPException(status_code=422, detail="No face detected: Unable to decode webcam frame.")
+
+    valid_face, error_msg, extracted_anchor = extract_face_anchor(face_frame)
+    if not valid_face:
+        raise HTTPException(status_code=422, detail=f"Live face check failed: {error_msg}")
+
+    face_photo_path = save_student_evidence(target_user.id, payload.face_photo_base64, "face")
+    if face_photo_path:
+        profile.photo_url = face_photo_path
+    profile.face_encoding_json = json.dumps(extracted_anchor) if extracted_anchor else profile.face_encoding_json
+    if payload.device_info:
+        profile.device_info_json = json.dumps(payload.device_info.model_dump())
+
+    db.commit()
+
+    log_audit_action(
+        db,
+        action="verification.live_face_check",
+        actor_user=target_user,
+        resource_type="student_profile",
+        resource_id=profile.id,
+        details_json={"has_anchor": bool(extracted_anchor)},
+        request=request
+    )
+
+    return {
+        "status": "success",
+        "student_id": target_user.id,
+        "verification_status": profile.verification_status,
+        "can_start_exam": True,
+        "photo_url": profile.photo_url,
     }
 
 # 3. Teacher Verification Queue
@@ -328,17 +505,23 @@ def get_verification_queue(
     filter_status: str = Query("pending", alias="status"),
     class_id: Optional[str] = Query(None),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("owner", "super_admin", "teacher"))
+    ctx: CallerContext = Depends(get_caller_context)
 ):
     """
-    Returns pending candidate verification items filtered by the teacher's tenant and classes.
+    Returns pending candidate verification items filtered by the caller's tenant (or Owner preview tenant).
     Strictly isolated per tenant to prevent cross-institutional data leakage.
     """
+    current_user = ctx.user
+    if ctx.tenant_config is not None:
+        enforce_module_enabled(ctx.tenant_config, "verification_queue")
     base_query = db.query(StudentProfile).join(User, StudentProfile.user_id == User.id)
 
-    # Multi-tenant scoping: Only system owner sees cross-institutional records.
-    # Institutional admins see their tenant's candidates plus any unassigned/self-registered candidates.
-    if current_user.role != "owner":
+    # Multi-tenant scoping: Only non-preview Owner sees cross-institutional records.
+    if ctx.is_preview and ctx.effective_tenant_id:
+        base_query = base_query.filter(
+            (User.tenant_id == ctx.effective_tenant_id) | (User.tenant_id == None)
+        )
+    elif current_user.role != "owner":
         base_query = base_query.filter(
             (User.tenant_id == current_user.tenant_id) | (User.tenant_id == None)
         )
@@ -397,22 +580,28 @@ async def review_student_verification(
     payload: VerificationReviewRequest,
     request: Request,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("owner", "super_admin", "teacher"))
+    ctx: CallerContext = Depends(get_caller_context)
 ):
     """
     Teacher reviews student onboarding photos and approves, rejects, or requests re-capture.
-    Instantly updates candidate status and broadcasts real-time event to candidate's screen.
+    Respects institution permissions and blocks mutations during Read-Only Preview Mode.
     """
+    current_user = ctx.user
+    ensure_writable_context(ctx, capability="verification.review", module_key="verification_queue")
+
     user = find_user_by_student_identifier(db, student_id)
     if not user:
         raise HTTPException(status_code=404, detail="Student not found.")
 
+    scoped_tid = ctx.effective_tenant_id or current_user.tenant_id
     # Assign tenant to candidate if unassigned
-    if not user.tenant_id and current_user.tenant_id:
-        user.tenant_id = current_user.tenant_id
+    if not user.tenant_id and scoped_tid:
+        user.tenant_id = scoped_tid
         db.flush()
 
-    # Prevent cross-tenant IDOR access
+    # Prevent cross-tenant IDOR access (including Owner Preview bounds)
+    if ctx.is_preview and ctx.effective_tenant_id and user.tenant_id and user.tenant_id != ctx.effective_tenant_id:
+        raise HTTPException(status_code=403, detail="Preview scope violation: Student belongs to another institution.")
     if current_user.role != "owner" and user.tenant_id and current_user.tenant_id and user.tenant_id != current_user.tenant_id:
         raise HTTPException(status_code=403, detail="Access denied: Student belongs to another institution.")
 
@@ -445,7 +634,8 @@ async def review_student_verification(
         details_json={
             "student_id": user.id,
             "decision": payload.decision,
-            "reason": profile.rejection_reason
+            "reason": profile.rejection_reason,
+            **ctx.audit_extra(),
         },
         request=request
     )

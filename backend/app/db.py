@@ -1,439 +1,389 @@
+"""
+Unified SQLAlchemy-backed Examination, Session & Event Data Access Layer.
+Consolidates legacy proctorlite.db helpers into unified models (ExamModel, SessionModel,
+EventModel, User, StudentProfile) with strict tenant_id scoping and batched aggregate queries.
+
+Supports:
+- Default unified runtime engine (`SessionLocal` -> Supabase PostgreSQL / proctorlite_v3.db)
+- Explicit `db_path` / `DB_PATH` SQLite engine cache for isolated legacy unit tests.
+"""
+import json
+import os
 import sqlite3
 import uuid
-import os
-import json
-from datetime import datetime, timezone
-from typing import List, Dict, Any, Optional
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, List, Optional
 
-def get_db_path(db_path: Optional[str] = None) -> str:
+from sqlalchemy import create_engine, func, case, or_
+from sqlalchemy.orm import Session, sessionmaker
+
+from backend.app.config import settings
+from backend.app.core.auth import hash_password
+from backend.app.core.database import Base, SessionLocal, init_db_models
+from backend.app.models.exam import ExamModel
+from backend.app.models.session import EventModel, SessionModel
+from backend.app.models.tenant import Tenant
+from backend.app.models.user import StudentProfile, User
+
+_TEST_SESSION_MAKERS: Dict[str, sessionmaker] = {}
+
+
+def get_db_path(db_path: Optional[str] = None) -> Optional[str]:
     if db_path:
         return db_path
     env_path = os.getenv("DB_PATH")
-    if env_path:
+    # During pytest, if TEST_* overrides DB_PATH explicitly (other than global conftest), return it
+    if env_path and not settings.DATABASE_URL.endswith(os.path.basename(env_path)):
         return env_path
-    if os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
-        vercel_dir = "/tmp/proctorlite_data"
-        os.makedirs(vercel_dir, exist_ok=True)
-        return os.path.join(vercel_dir, "proctorlite.db")
-    return "proctorlite.db"
+    return None
+
+
+@contextmanager
+def _get_orm_session(db_path: Optional[str] = None):
+    target_sqlite = get_db_path(db_path)
+    if target_sqlite and (db_path is not None or not os.getenv("PYTEST_CURRENT_TEST") or os.path.basename(target_sqlite) != "pytest_legacy.db"):
+        abs_path = os.path.abspath(target_sqlite).replace("\\", "/")
+        if abs_path not in _TEST_SESSION_MAKERS:
+            parent = os.path.dirname(abs_path)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            eng = create_engine(f"sqlite:///{abs_path}", connect_args={"check_same_thread": False})
+            import backend.app.models  # noqa: F401
+            Base.metadata.create_all(bind=eng)
+            _TEST_SESSION_MAKERS[abs_path] = sessionmaker(autocommit=False, autoflush=False, bind=eng)
+        db = _TEST_SESSION_MAKERS[abs_path]()
+    else:
+        db = SessionLocal()
+
+    try:
+        yield db
+    finally:
+        db.close()
+
 
 def get_connection(db_path: Optional[str] = None) -> sqlite3.Connection:
-    target_path = get_db_path(db_path)
-    parent = os.path.dirname(target_path)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-    conn = sqlite3.connect(target_path, check_same_thread=False)
+    target = db_path or os.getenv("DB_PATH") or "proctorlite.db"
+    conn = sqlite3.connect(target, check_same_thread=False)
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON;")
     return conn
 
+
+def _iso(dt: Optional[datetime]) -> Optional[str]:
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.isoformat()
+
+
+def _resolve_tenant_id(db: Session, tenant_id: Optional[str] = None) -> str:
+    if tenant_id:
+        t = db.query(Tenant).filter((Tenant.id == tenant_id) | (Tenant.slug == tenant_id.lower())).first()
+        if t:
+            return t.id
+    apex = db.query(Tenant).filter(Tenant.slug == "apex").first()
+    if apex:
+        return apex.id
+    any_t = db.query(Tenant).first()
+    if any_t:
+        return any_t.id
+
+    if not settings.seed_sample_data_enabled and not get_db_path():
+        raise ValueError("No registered institution exists yet. Platform Owner must register an institution first.")
+
+    fallback = Tenant(
+        id="default-tenant-apex",
+        name="Apex Institute of Technology",
+        slug="apex",
+        domain="apex.proctorlite.com",
+        is_active=True,
+        max_students=1000,
+    )
+    db.add(fallback)
+    db.commit()
+    db.refresh(fallback)
+    return fallback.id
+
+
+def _exam_to_dict(e: ExamModel, total_submissions: int = 0, avg_score: Optional[float] = None, flagged_count: int = 0) -> Dict[str, Any]:
+    questions = e.questions_json if isinstance(e.questions_json, list) else []
+    return {
+        "id": e.id,
+        "tenant_id": e.tenant_id,
+        "created_by_user_id": e.created_by_user_id,
+        "title": e.title,
+        "code": e.code,
+        "duration_mins": e.duration_mins,
+        "total_marks": e.total_marks,
+        "pass_marks": e.pass_marks,
+        "description": e.description or "",
+        "status": e.status,
+        "schedule_start": _iso(e.schedule_start),
+        "schedule_end": _iso(e.schedule_end),
+        "questions_json": json.dumps(questions),
+        "questions": questions,
+        "question_count": len(questions),
+        "created_at": _iso(e.created_at),
+        "total_submissions": total_submissions,
+        "avg_score": round(avg_score, 1) if avg_score is not None else None,
+        "flagged_count": flagged_count,
+    }
+
+
+def _session_to_dict(
+    s: SessionModel,
+    violation_count: int = 0,
+    tab_switch_count: int = 0,
+    device_detected_count: int = 0,
+) -> Dict[str, Any]:
+    return {
+        "id": s.id,
+        "tenant_id": s.tenant_id,
+        "exam_id": s.exam_id,
+        "student_id": s.student_id,
+        "student_email": s.student_email,
+        "candidate_name": s.candidate_name,
+        "exam_code": s.exam_code,
+        "started_at": _iso(s.started_at),
+        "ended_at": _iso(s.ended_at),
+        "status": s.status,
+        "risk_score": float(s.risk_score or 0.0),
+        "score": s.score,
+        "max_score": s.max_score,
+        "percentage": s.percentage,
+        "answers_json": json.dumps(s.answers_json or {}),
+        "cheating_status": s.cheating_status or "clean",
+        "violation_count": violation_count,
+        "tab_switch_count": tab_switch_count,
+        "device_detected_count": device_detected_count,
+    }
+
+
+def _event_to_dict(ev: EventModel) -> Dict[str, Any]:
+    return {
+        "id": ev.id,
+        "session_id": ev.session_id,
+        "type": ev.type,
+        "severity": ev.severity,
+        "confidence": float(ev.confidence or 1.0),
+        "detail": ev.detail or "",
+        "timestamp": _iso(ev.timestamp),
+        "evidence_path": ev.evidence_path,
+    }
+
+
 def init_db(db_path: Optional[str] = None):
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        cursor.execute("""
-        CREATE TABLE IF NOT EXISTS sessions (
-            id TEXT PRIMARY KEY,
-            candidate_name TEXT NOT NULL,
-            exam_code TEXT NOT NULL,
-            started_at TEXT NOT NULL,
-            ended_at TEXT,
-            status TEXT NOT NULL DEFAULT 'active',
-            risk_score REAL NOT NULL DEFAULT 0.0,
-            score REAL,
-            max_score REAL,
-            percentage REAL,
-            answers_json TEXT,
-            cheating_status TEXT DEFAULT 'clean'
-        );
-        """)
-        
-        # Ensure new columns exist if table was created in older schema
-        cursor.execute("PRAGMA table_info(sessions)")
-        columns = [row["name"] for row in cursor.fetchall()]
-        if "score" not in columns:
-            cursor.execute("ALTER TABLE sessions ADD COLUMN score REAL")
-        if "max_score" not in columns:
-            cursor.execute("ALTER TABLE sessions ADD COLUMN max_score REAL")
-        if "percentage" not in columns:
-            cursor.execute("ALTER TABLE sessions ADD COLUMN percentage REAL")
-        if "answers_json" not in columns:
-            cursor.execute("ALTER TABLE sessions ADD COLUMN answers_json TEXT")
-        if "cheating_status" not in columns:
-            cursor.execute("ALTER TABLE sessions ADD COLUMN cheating_status TEXT DEFAULT 'clean'")
-        if "student_id" not in columns:
-            cursor.execute("ALTER TABLE sessions ADD COLUMN student_id TEXT")
-        if "student_email" not in columns:
-            cursor.execute("ALTER TABLE sessions ADD COLUMN student_email TEXT")
+    if db_path is None and not get_db_path():
+        init_db_models()
+    if db_path is not None or settings.seed_sample_data_enabled:
+        seed_default_exams(db_path)
+        seed_default_students(db_path)
 
-        cursor.execute("""
-        CREATE TABLE IF NOT EXISTS events (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            session_id TEXT NOT NULL,
-            type TEXT NOT NULL,
-            severity TEXT NOT NULL,
-            detail TEXT,
-            timestamp TEXT NOT NULL,
-            evidence_path TEXT,
-            FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE
-        );
-        """)
-
-        cursor.execute("""
-        CREATE TABLE IF NOT EXISTS exams (
-            id TEXT PRIMARY KEY,
-            title TEXT NOT NULL,
-            code TEXT UNIQUE NOT NULL,
-            duration_mins INTEGER NOT NULL DEFAULT 30,
-            total_marks INTEGER NOT NULL DEFAULT 100,
-            pass_marks INTEGER NOT NULL DEFAULT 50,
-            description TEXT,
-            questions_json TEXT NOT NULL,
-            created_at TEXT NOT NULL
-        );
-        """)
-
-        cursor.execute("PRAGMA table_info(exams)")
-        exam_cols = [row["name"] for row in cursor.fetchall()]
-        if "schedule_start" not in exam_cols:
-            cursor.execute("ALTER TABLE exams ADD COLUMN schedule_start TEXT")
-        if "schedule_end" not in exam_cols:
-            cursor.execute("ALTER TABLE exams ADD COLUMN schedule_end TEXT")
-        if "status" not in exam_cols:
-            cursor.execute("ALTER TABLE exams ADD COLUMN status TEXT DEFAULT 'active'")
-
-        cursor.execute("""
-        CREATE TABLE IF NOT EXISTS students (
-            id TEXT PRIMARY KEY,
-            name TEXT NOT NULL,
-            email TEXT UNIQUE NOT NULL,
-            roll_number TEXT UNIQUE NOT NULL,
-            created_at TEXT NOT NULL
-        );
-        """)
-        conn.commit()
-
-    # Seed default exams & students
-    seed_default_exams(db_path)
-    seed_default_students(db_path)
 
 def seed_default_exams(db_path: Optional[str] = None):
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        now_iso = datetime.now(timezone.utc).isoformat()
-
-        default_questions_cs101 = [
+    with _get_orm_session(db_path) as db:
+        tid = _resolve_tenant_id(db)
+        defaults = [
             {
-                "id": "q1",
-                "question": "What is the worst-case time complexity of the QuickSort partitioning algorithm when an inefficient pivot selection is used?",
-                "type": "mcq",
-                "points": 25,
-                "options": [
-                    {"key": "A", "text": "O(1)"},
-                    {"key": "B", "text": "O(n log n)"},
-                    {"key": "C", "text": "O(n²)"},
-                    {"key": "D", "text": "O(2ⁿ)"}
+                "title": "Computer Science & Algorithmic Principles",
+                "code": "CS101",
+                "duration_mins": 30,
+                "total_marks": 100,
+                "pass_marks": 50,
+                "status": "active",
+                "description": "Foundational algorithms, networking idempotency, and computer vision preprocessing assessment.",
+                "questions": [
+                    {
+                        "id": "q1",
+                        "question": "What is the worst-case time complexity of the QuickSort partitioning algorithm when an inefficient pivot selection is used?",
+                        "type": "mcq",
+                        "points": 25,
+                        "options": [{"key": "A", "text": "O(1)"}, {"key": "B", "text": "O(n log n)"}, {"key": "C", "text": "O(n²)"}, {"key": "D", "text": "O(2ⁿ)"}],
+                        "correct": "C",
+                    },
+                    {
+                        "id": "q2",
+                        "question": "Which HTTP request method is specified as idempotent in RFC 7231 REST protocols?",
+                        "type": "mcq",
+                        "points": 25,
+                        "options": [{"key": "A", "text": "POST"}, {"key": "B", "text": "PUT"}, {"key": "C", "text": "PATCH"}, {"key": "D", "text": "CONNECT"}],
+                        "correct": "B",
+                    },
+                    {
+                        "id": "q3",
+                        "question": "In computer vision processing, what technique is used to balance facial brightness histogram levels before feature detection?",
+                        "type": "mcq",
+                        "points": 25,
+                        "options": [
+                            {"key": "A", "text": "Histogram Equalization (equalizeHist)"},
+                            {"key": "B", "text": "Spatial Bilateral Quantization"},
+                            {"key": "C", "text": "Laplacian Kernal Sharpening"},
+                            {"key": "D", "text": "Sobel Gradient Truncation"},
+                        ],
+                        "correct": "A",
+                    },
+                    {
+                        "id": "q4",
+                        "question": "Which data structure follows the First-In First-Out (FIFO) access protocol?",
+                        "type": "mcq",
+                        "points": 25,
+                        "options": [{"key": "A", "text": "Stack"}, {"key": "B", "text": "Queue"}, {"key": "C", "text": "Binary Search Tree"}, {"key": "D", "text": "Max-Heap"}],
+                        "correct": "B",
+                    },
                 ],
-                "correct": "C"
             },
             {
-                "id": "q2",
-                "question": "Which HTTP request method is specified as idempotent in RFC 7231 REST protocols?",
-                "type": "mcq",
-                "points": 25,
-                "options": [
-                    {"key": "A", "text": "POST"},
-                    {"key": "B", "text": "PUT"},
-                    {"key": "C", "text": "PATCH"},
-                    {"key": "D", "text": "CONNECT"}
+                "title": "Artificial Intelligence & Machine Vision",
+                "code": "AI201",
+                "duration_mins": 25,
+                "total_marks": 100,
+                "pass_marks": 60,
+                "status": "active",
+                "description": "Computer vision pipelines, neural network loss functions, and real-time detection architectures.",
+                "questions": [
+                    {
+                        "id": "q1",
+                        "question": "Which loss function is commonly used for multi-class classification problems?",
+                        "type": "mcq",
+                        "points": 30,
+                        "options": [
+                            {"key": "A", "text": "Categorical Cross-Entropy"},
+                            {"key": "B", "text": "Mean Squared Error"},
+                            {"key": "C", "text": "Hinge Loss"},
+                            {"key": "D", "text": "Huber Loss"},
+                        ],
+                        "correct": "A",
+                    },
+                    {
+                        "id": "q2",
+                        "question": "What does YOLO stand for in deep learning object detection architectures?",
+                        "type": "mcq",
+                        "points": 35,
+                        "options": [
+                            {"key": "A", "text": "Yield One Layer Output"},
+                            {"key": "B", "text": "You Only Look Once"},
+                            {"key": "C", "text": "Yield Object Level Output"},
+                            {"key": "D", "text": "Yet Other Linear Optimizer"},
+                        ],
+                        "correct": "B",
+                    },
+                    {
+                        "id": "q3",
+                        "question": "Which layer is typically used to reduce spatial dimensions in Convolutional Neural Networks?",
+                        "type": "mcq",
+                        "points": 35,
+                        "options": [
+                            {"key": "A", "text": "Dense Layer"},
+                            {"key": "B", "text": "Dropout Layer"},
+                            {"key": "C", "text": "Max Pooling Layer"},
+                            {"key": "D", "text": "Embedding Layer"},
+                        ],
+                        "correct": "C",
+                    },
                 ],
-                "correct": "B"
             },
             {
-                "id": "q3",
-                "question": "In computer vision processing, what technique is used to balance facial brightness histogram levels before feature detection?",
-                "type": "mcq",
-                "points": 25,
-                "options": [
-                    {"key": "A", "text": "Histogram Equalization (equalizeHist)"},
-                    {"key": "B", "text": "Spatial Bilateral Quantization"},
-                    {"key": "C", "text": "Laplacian Kernal Sharpening"},
-                    {"key": "D", "text": "Sobel Gradient Truncation"}
+                "title": "Distributed Database Systems & Cloud SQL",
+                "code": "DATA301",
+                "duration_mins": 45,
+                "total_marks": 100,
+                "pass_marks": 50,
+                "status": "scheduled",
+                "schedule_start": datetime.now(timezone.utc) + timedelta(days=2),
+                "description": "Upcoming mid-semester evaluation on transaction isolation, CAP theorem, and distributed replication.",
+                "questions": [
+                    {
+                        "id": "q1",
+                        "question": "Which isolation level in ANSI SQL prevents dirty reads but allows non-repeatable reads?",
+                        "type": "mcq",
+                        "points": 50,
+                        "options": [
+                            {"key": "A", "text": "Read Uncommitted"},
+                            {"key": "B", "text": "Read Committed"},
+                            {"key": "C", "text": "Repeatable Read"},
+                            {"key": "D", "text": "Serializable"},
+                        ],
+                        "correct": "B",
+                    },
+                    {
+                        "id": "q2",
+                        "question": "In distributed database systems, what property does the CAP theorem state is impossible to guarantee simultaneously with Consistency and Availability?",
+                        "type": "mcq",
+                        "points": 50,
+                        "options": [
+                            {"key": "A", "text": "Partition Tolerance"},
+                            {"key": "B", "text": "Atomicity"},
+                            {"key": "C", "text": "Performance"},
+                            {"key": "D", "text": "Durability"},
+                        ],
+                        "correct": "A",
+                    },
                 ],
-                "correct": "A"
             },
-            {
-                "id": "q4",
-                "question": "Which data structure follows the First-In First-Out (FIFO) access protocol?",
-                "type": "mcq",
-                "points": 25,
-                "options": [
-                    {"key": "A", "text": "Stack"},
-                    {"key": "B", "text": "Queue"},
-                    {"key": "C", "text": "Binary Search Tree"},
-                    {"key": "D", "text": "Max-Heap"}
-                ],
-                "correct": "B"
-            }
         ]
 
-        default_questions_ai201 = [
-            {
-                "id": "q1",
-                "question": "Which loss function is commonly used for multi-class classification problems?",
-                "type": "mcq",
-                "points": 30,
-                "options": [
-                    {"key": "A", "text": "Categorical Cross-Entropy"},
-                    {"key": "B", "text": "Mean Squared Error"},
-                    {"key": "C", "text": "Hinge Loss"},
-                    {"key": "D", "text": "Huber Loss"}
-                ],
-                "correct": "A"
-            },
-            {
-                "id": "q2",
-                "question": "What does YOLO stand for in deep learning object detection architectures?",
-                "type": "mcq",
-                "points": 35,
-                "options": [
-                    {"key": "A", "text": "Yield One Layer Output"},
-                    {"key": "B", "text": "You Only Look Once"},
-                    {"key": "C", "text": "Yield Object Level Output"},
-                    {"key": "D", "text": "Yet Other Linear Optimizer"}
-                ],
-                "correct": "B"
-            },
-            {
-                "id": "q3",
-                "question": "Which layer is typically used to reduce spatial dimensions in Convolutional Neural Networks?",
-                "type": "mcq",
-                "points": 35,
-                "options": [
-                    {"key": "A", "text": "Dense Layer"},
-                    {"key": "B", "text": "Dropout Layer"},
-                    {"key": "C", "text": "Max Pooling Layer"},
-                    {"key": "D", "text": "Embedding Layer"}
-                ],
-                "correct": "C"
-            }
-        ]
+        changed = False
+        for item in defaults:
+            exists = db.query(ExamModel).filter(ExamModel.tenant_id == tid, func.upper(ExamModel.code) == item["code"]).first()
+            if not exists:
+                db.add(
+                    ExamModel(
+                        tenant_id=tid,
+                        title=item["title"],
+                        code=item["code"],
+                        duration_mins=item["duration_mins"],
+                        total_marks=item["total_marks"],
+                        pass_marks=item["pass_marks"],
+                        status=item["status"],
+                        schedule_start=item.get("schedule_start"),
+                        description=item["description"],
+                        questions_json=item["questions"],
+                    )
+                )
+                changed = True
+        if changed:
+            db.commit()
 
-        cursor.execute(
-            """
-            INSERT OR IGNORE INTO exams (id, title, code, duration_mins, total_marks, pass_marks, description, questions_json, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                str(uuid.uuid4()),
-                "Computer Science & Algorithmic Principles",
-                "CS101",
-                30,
-                100,
-                50,
-                "Foundational algorithms, networking idempotency, and computer vision preprocessing assessment.",
-                json.dumps(default_questions_cs101),
-                now_iso
-            )
-        )
-        cursor.execute(
-            """
-            INSERT OR IGNORE INTO exams (id, title, code, duration_mins, total_marks, pass_marks, description, questions_json, created_at, schedule_start, schedule_end, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                str(uuid.uuid4()),
-                "Artificial Intelligence & Machine Vision",
-                "AI201",
-                25,
-                100,
-                60,
-                "Computer vision pipelines, neural network loss functions, and real-time detection architectures.",
-                json.dumps(default_questions_ai201),
-                now_iso,
-                None,
-                None,
-                "active"
-            )
-        )
-
-        # Seed an upcoming scheduled exam: DATA301
-        default_questions_data301 = [
-            {
-                "id": "q1",
-                "question": "Which isolation level in ANSI SQL prevents dirty reads but allows non-repeatable reads?",
-                "type": "mcq",
-                "points": 50,
-                "options": [
-                    {"key": "A", "text": "Read Uncommitted"},
-                    {"key": "B", "text": "Read Committed"},
-                    {"key": "C", "text": "Repeatable Read"},
-                    {"key": "D", "text": "Serializable"}
-                ],
-                "correct": "B"
-            },
-            {
-                "id": "q2",
-                "question": "In distributed database systems, what property does the CAP theorem state is impossible to guarantee simultaneously with Consistency and Availability?",
-                "type": "mcq",
-                "points": 50,
-                "options": [
-                    {"key": "A", "text": "Partition Tolerance"},
-                    {"key": "B", "text": "Atomicity"},
-                    {"key": "C", "text": "Performance"},
-                    {"key": "D", "text": "Durability"}
-                ],
-                "correct": "A"
-            }
-        ]
-        cursor.execute(
-            """
-            INSERT OR IGNORE INTO exams (id, title, code, duration_mins, total_marks, pass_marks, description, questions_json, created_at, schedule_start, schedule_end, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                str(uuid.uuid4()),
-                "Distributed Database Systems & Cloud SQL",
-                "DATA301",
-                45,
-                100,
-                50,
-                "Upcoming mid-semester evaluation on transaction isolation, CAP theorem, and distributed replication.",
-                json.dumps(default_questions_data301),
-                now_iso,
-                "2026-10-25T14:00:00Z",
-                "2026-10-25T17:00:00Z",
-                "scheduled"
-            )
-        )
-
-        # Seed Coding Exam: PY201
-        default_questions_py201 = [
-            {
-                "id": "q1",
-                "question": "Write a Python function `is_palindrome(s: str) -> bool` that returns True if the string is a palindrome (ignoring case and non-alphanumeric characters), and False otherwise.",
-                "type": "coding",
-                "points": 50,
-                "language": "python",
-                "starter_code": "def is_palindrome(s: str) -> bool:\n    # Write your solution here\n    pass\n",
-                "test_cases": [
-                    {"input": "is_palindrome('A man, a plan, a canal: Panama')", "expected": "True", "hidden": False, "points": 15},
-                    {"input": "is_palindrome('race a car')", "expected": "False", "hidden": False, "points": 15},
-                    {"input": "is_palindrome('')", "expected": "True", "hidden": True, "points": 10},
-                    {"input": "is_palindrome('No lemon, no melon')", "expected": "True", "hidden": True, "points": 10}
-                ]
-            },
-            {
-                "id": "q2",
-                "question": "Write a Python function `sum_multiples(n: int) -> int` that returns the sum of all natural numbers below n that are multiples of 3 or 5.",
-                "type": "coding",
-                "points": 50,
-                "language": "python",
-                "starter_code": "def sum_multiples(n: int) -> int:\n    # Write your solution here\n    pass\n",
-                "test_cases": [
-                    {"input": "sum_multiples(10)", "expected": "23", "hidden": False, "points": 15},
-                    {"input": "sum_multiples(100)", "expected": "2318", "hidden": False, "points": 15},
-                    {"input": "sum_multiples(1000)", "expected": "233168", "hidden": True, "points": 10},
-                    {"input": "sum_multiples(0)", "expected": "0", "hidden": True, "points": 10}
-                ]
-            }
-        ]
-        cursor.execute(
-            """
-            INSERT OR IGNORE INTO exams (id, title, code, duration_mins, total_marks, pass_marks, description, questions_json, created_at, schedule_start, schedule_end, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                str(uuid.uuid4()),
-                "Python & Algorithmic Problem Solving",
-                "PY201",
-                45,
-                100,
-                50,
-                "Hands-on coding assessment evaluating string manipulation, algorithmic complexity, and number theory.",
-                json.dumps(default_questions_py201),
-                now_iso,
-                now_iso,
-                None,
-                "active"
-            )
-        )
-        conn.commit()
 
 def seed_default_students(db_path: Optional[str] = None):
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        now_iso = datetime.now(timezone.utc).isoformat()
-        
-        # Ensure demo students exist
-        demo_students = [
-            ("s-alex-1001", "Alex Johnson", "alex@example.com", "STU-1001", now_iso),
-            ("s-priya-1002", "Priya Sharma", "priya@example.com", "STU-1002", now_iso),
-            ("s-john-1003", "John Doe", "john@example.com", "STU-1003", now_iso)
+    with _get_orm_session(db_path) as db:
+        tid = _resolve_tenant_id(db)
+        samples = [
+            ("Alex Johnson", "alex@example.com", "STU-1001"),
+            ("Priya Sharma", "priya@example.com", "STU-1002"),
         ]
-        for sid, name, email, roll, cat in demo_students:
-            cursor.execute(
-                "INSERT OR IGNORE INTO students (id, name, email, roll_number, created_at) VALUES (?, ?, ?, ?, ?)",
-                (sid, name, email, roll, cat)
-            )
-        conn.commit()
-
-        # Only seed demo history sessions on main production database, not test databases
-        active_db = get_db_path(db_path)
-        if os.path.basename(active_db).lower() != "proctorlite.db" or "tmp" in active_db.lower():
-            return
-
-        # Seed sample completed session for Alex Johnson if none exists
-        cursor.execute("SELECT COUNT(*) as count FROM sessions WHERE student_email = 'alex@example.com'")
-        if cursor.fetchone()["count"] == 0:
-            alex_session_id = "demo-alex-session-1"
-            cursor.execute("""
-                INSERT OR IGNORE INTO sessions (
-                    id, candidate_name, exam_code, started_at, ended_at, status,
-                    risk_score, score, max_score, percentage, cheating_status,
-                    student_id, student_email, answers_json
-                ) VALUES (
-                    ?, 'Alex Johnson', 'CS101', '2026-10-15T10:00:00Z', '2026-10-15T10:28:00Z', 'completed',
-                    3.0, 75.0, 100.0, 75.0, 'clean',
-                    's-alex-1001', 'alex@example.com', '{"q1":"C","q2":"B","q3":"A","q4":"A"}'
+        changed = False
+        for name, email, roll in samples:
+            u = db.query(User).filter(func.lower(User.email) == email.lower()).first()
+            if not u:
+                u = User(
+                    tenant_id=tid,
+                    email=email.lower(),
+                    password_hash=hash_password("StudentPass2026!"),
+                    full_name=name,
+                    role="student",
+                    is_active=True,
+                    is_verified=True,
                 )
-            """, (alex_session_id,))
-
-            cursor.execute("""
-                INSERT OR IGNORE INTO events (session_id, type, severity, detail, timestamp)
-                VALUES (?, 'tab_switch', 'medium', 'Brief window focus switch', '2026-10-15T10:14:22Z')
-            """, (alex_session_id,))
-            cursor.execute("""
-                INSERT OR IGNORE INTO events (session_id, type, severity, detail, timestamp)
-                VALUES (?, 'head_turn', 'low', 'Gaze momentarily averted from camera', '2026-10-15T10:19:10Z')
-            """, (alex_session_id,))
-
-        # Seed sample flagged session for Priya Sharma if none exists
-        cursor.execute("SELECT COUNT(*) as count FROM sessions WHERE student_email = 'priya@example.com'")
-        if cursor.fetchone()["count"] == 0:
-            priya_session_id = "demo-priya-session-1"
-            cursor.execute("""
-                INSERT OR IGNORE INTO sessions (
-                    id, candidate_name, exam_code, started_at, ended_at, status,
-                    risk_score, score, max_score, percentage, cheating_status,
-                    student_id, student_email, answers_json
-                ) VALUES (
-                    ?, 'Priya Sharma', 'AI201', '2026-10-16T14:00:00Z', '2026-10-16T14:35:00Z', 'flagged',
-                    16.0, 35.0, 100.0, 35.0, 'cheated',
-                    's-priya-1002', 'priya@example.com', '{"q1":"A","q2":"A","q3":"B"}'
+                db.add(u)
+                db.flush()
+                db.add(
+                    StudentProfile(
+                        user_id=u.id,
+                        enrollment_id=roll,
+                        department="Computer Science",
+                        verification_status="approved",
+                    )
                 )
-            """, (priya_session_id,))
+                changed = True
+        if changed:
+            db.commit()
 
-            cursor.execute("""
-                INSERT OR IGNORE INTO events (session_id, type, severity, detail, timestamp)
-                VALUES (?, 'phone_detected', 'critical', 'Cell phone detected near screen', '2026-10-16T14:12:05Z')
-            """, (priya_session_id,))
-            cursor.execute("""
-                INSERT OR IGNORE INTO events (session_id, type, severity, detail, timestamp)
-                VALUES (?, 'tab_switch', 'high', 'Secondary browser window opened during exam', '2026-10-16T14:18:40Z')
-            """, (priya_session_id,))
-        conn.commit()
 
-# EXAM CRUD FUNCTIONS
+# ==============================================================================
+# EXAM CRUD FUNCTIONS (TENANT-SCOPED)
+# ==============================================================================
 
 def create_exam(
     title: str,
@@ -442,199 +392,258 @@ def create_exam(
     total_marks: int = 100,
     pass_marks: int = 50,
     description: str = "",
-    questions: Optional[List[Dict[str, Any]]] = None,
-    db_path: Optional[str] = None
+    questions: List[Dict[str, Any]] = None,
+    tenant_id: Optional[str] = None,
+    created_by_user_id: Optional[str] = None,
+    db_path: Optional[str] = None,
 ) -> Dict[str, Any]:
-    exam_id = str(uuid.uuid4())
-    code_clean = code.strip().upper()
-    created_at = datetime.now(timezone.utc).isoformat()
-    q_json = json.dumps(questions or [])
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        cursor.execute(
-            """
-            INSERT INTO exams (id, title, code, duration_mins, total_marks, pass_marks, description, questions_json, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (exam_id, title.strip(), code_clean, duration_mins, total_marks, pass_marks, description.strip(), q_json, created_at)
+    with _get_orm_session(db_path) as db:
+        tid = _resolve_tenant_id(db, tenant_id)
+        exam = ExamModel(
+            tenant_id=tid,
+            created_by_user_id=created_by_user_id,
+            title=title.strip(),
+            code=code.strip().upper(),
+            duration_mins=duration_mins,
+            total_marks=total_marks,
+            pass_marks=pass_marks,
+            description=(description or "").strip(),
+            questions_json=questions or [],
         )
-        conn.commit()
-    return get_exam(exam_id, db_path)
+        db.add(exam)
+        db.commit()
+        db.refresh(exam)
+        return _exam_to_dict(exam)
 
-def get_exam(exam_id: str, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM exams WHERE id = ?", (exam_id,))
-        row = cursor.fetchone()
-        if not row:
-            return None
-        res = dict(row)
-        try:
-            res["questions"] = json.loads(res.get("questions_json", "[]"))
-        except Exception:
-            res["questions"] = []
-        return res
 
-def get_exam_by_code(code: str, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
+def get_exam(exam_id: str, tenant_id: Optional[str] = None, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    with _get_orm_session(db_path) as db:
+        q = db.query(ExamModel).filter(ExamModel.id == exam_id)
+        if tenant_id:
+            q = q.filter(ExamModel.tenant_id == tenant_id)
+        exam = q.first()
+        return _exam_to_dict(exam) if exam else None
+
+
+def get_exam_by_code(code: str, db_path: Optional[str] = None, tenant_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
     clean_code = code.strip().upper()
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM exams WHERE UPPER(code) = ?", (clean_code,))
-        row = cursor.fetchone()
-        if not row:
-            return None
-        res = dict(row)
-        try:
-            res["questions"] = json.loads(res.get("questions_json", "[]"))
-        except Exception:
-            res["questions"] = []
-        return res
+    with _get_orm_session(db_path) as db:
+        q = db.query(ExamModel).filter(func.upper(ExamModel.code) == clean_code)
+        if tenant_id:
+            q = q.filter(ExamModel.tenant_id == tenant_id)
+        exam = q.first()
+        return _exam_to_dict(exam) if exam else None
 
-def list_exams(db_path: Optional[str] = None) -> List[Dict[str, Any]]:
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        cursor.execute("""
-            SELECT e.*,
-                   (SELECT COUNT(*) FROM sessions s WHERE UPPER(s.exam_code) = UPPER(e.code)) as total_submissions,
-                   (SELECT AVG(s.percentage) FROM sessions s WHERE UPPER(s.exam_code) = UPPER(e.code) AND s.percentage IS NOT NULL) as avg_score,
-                   (SELECT COUNT(*) FROM sessions s WHERE UPPER(s.exam_code) = UPPER(e.code) AND (s.status = 'flagged' OR s.cheating_status = 'cheated')) as flagged_count
-            FROM exams e
-            ORDER BY e.created_at DESC
-        """)
-        rows = cursor.fetchall()
+
+def list_exams(db_path: Optional[str] = None, tenant_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    with _get_orm_session(db_path) as db:
+        ex_q = db.query(ExamModel)
+        if tenant_id:
+            ex_q = ex_q.filter(ExamModel.tenant_id == tenant_id)
+        exams = ex_q.order_by(ExamModel.created_at.desc()).all()
+
+        # Single aggregated query for submission counts & scores (no N+1)
+        agg_q = db.query(
+            func.upper(SessionModel.exam_code).label("code_up"),
+            SessionModel.tenant_id.label("tid"),
+            func.count(SessionModel.id).label("total_sub"),
+            func.avg(SessionModel.percentage).label("avg_pct"),
+            func.sum(
+                case(
+                    (or_(SessionModel.status == "flagged", SessionModel.cheating_status == "cheated"), 1),
+                    else_=0,
+                )
+            ).label("flagged_cnt"),
+        )
+        if tenant_id:
+            agg_q = agg_q.filter(SessionModel.tenant_id == tenant_id)
+        agg_rows = agg_q.group_by(func.upper(SessionModel.exam_code), SessionModel.tenant_id).all()
+        agg_map = {(r.tid, r.code_up): r for r in agg_rows}
+
         result = []
-        for r in rows:
-            item = dict(r)
-            try:
-                item["questions"] = json.loads(item.get("questions_json", "[]"))
-                item["question_count"] = len(item["questions"])
-            except Exception:
-                item["questions"] = []
-                item["question_count"] = 0
-            item["avg_score"] = round(item["avg_score"], 1) if item["avg_score"] is not None else None
-            result.append(item)
+        for ex in exams:
+            m = agg_map.get((ex.tenant_id, ex.code.upper()))
+            result.append(
+                _exam_to_dict(
+                    ex,
+                    total_submissions=int(m.total_sub or 0) if m else 0,
+                    avg_score=float(m.avg_pct) if (m and m.avg_pct is not None) else None,
+                    flagged_count=int(m.flagged_cnt or 0) if m else 0,
+                )
+            )
         return result
 
-def delete_exam(exam_id: str, db_path: Optional[str] = None) -> bool:
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        cursor.execute("DELETE FROM exams WHERE id = ?", (exam_id,))
-        deleted = cursor.rowcount > 0
-        conn.commit()
-        return deleted
 
-# SESSION CRUD FUNCTIONS
+def delete_exam(exam_id: str, db_path: Optional[str] = None, tenant_id: Optional[str] = None) -> bool:
+    with _get_orm_session(db_path) as db:
+        q = db.query(ExamModel).filter(ExamModel.id == exam_id)
+        if tenant_id:
+            q = q.filter(ExamModel.tenant_id == tenant_id)
+        exam = q.first()
+        if not exam:
+            return False
+        db.delete(exam)
+        db.commit()
+        return True
+
+
+# ==============================================================================
+# SESSION & EVENT FUNCTIONS (TENANT-SCOPED & MEMORY-BOUNDED)
+# ==============================================================================
 
 def create_session(
     candidate_name: str,
     exam_code: str,
     student_id: Optional[str] = None,
     student_email: Optional[str] = None,
-    db_path: Optional[str] = None
+    tenant_id: Optional[str] = None,
+    db_path: Optional[str] = None,
 ) -> Dict[str, Any]:
-    session_id = str(uuid.uuid4())
-    started_at = datetime.now(timezone.utc).isoformat()
     exam_code_clean = exam_code.strip().upper()
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        cursor.execute(
-            """
-            INSERT INTO sessions (id, candidate_name, exam_code, started_at, status, risk_score, cheating_status, student_id, student_email)
-            VALUES (?, ?, ?, ?, 'active', 0.0, 'clean', ?, ?)
-            """,
-            (session_id, candidate_name, exam_code_clean, started_at, student_id, student_email)
+    with _get_orm_session(db_path) as db:
+        resolved_tid = tenant_id
+        matched_exam = None
+        if resolved_tid:
+            matched_exam = db.query(ExamModel).filter(
+                ExamModel.tenant_id == resolved_tid,
+                func.upper(ExamModel.code) == exam_code_clean,
+            ).first()
+        if not matched_exam:
+            matched_exam = db.query(ExamModel).filter(func.upper(ExamModel.code) == exam_code_clean).first()
+            if matched_exam and not resolved_tid:
+                resolved_tid = matched_exam.tenant_id
+
+        if not resolved_tid and student_id:
+            st_user = db.query(User).filter(User.id == student_id).first()
+            if st_user and st_user.tenant_id:
+                resolved_tid = st_user.tenant_id
+
+        tid = _resolve_tenant_id(db, resolved_tid)
+        valid_student_id = None
+        if student_id:
+            st_u = db.query(User).filter(User.id == student_id).first()
+            if st_u:
+                valid_student_id = st_u.id
+
+        sess = SessionModel(
+            tenant_id=tid,
+            exam_id=matched_exam.id if matched_exam else None,
+            student_id=valid_student_id,
+            candidate_name=candidate_name,
+            student_email=student_email.lower().strip() if student_email else None,
+            exam_code=exam_code_clean,
+            status="active",
+            risk_score=0.0,
+            cheating_status="clean",
         )
-        conn.commit()
-    return get_session(session_id, db_path)
+        db.add(sess)
+        db.commit()
+        db.refresh(sess)
+        return _session_to_dict(sess)
+
 
 def end_session(session_id: str, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
-    ended_at = datetime.now(timezone.utc).isoformat()
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        cursor.execute("SELECT status, risk_score, cheating_status FROM sessions WHERE id = ?", (session_id,))
-        row = cursor.fetchone()
-        if not row:
+    with _get_orm_session(db_path) as db:
+        sess = db.query(SessionModel).filter(SessionModel.id == session_id).first()
+        if not sess:
             return None
-        new_status = "completed" if row["status"] == "active" else row["status"]
-        cursor.execute(
-            "UPDATE sessions SET ended_at = ?, status = ? WHERE id = ?",
-            (ended_at, new_status, session_id)
-        )
-        conn.commit()
-    return get_session(session_id, db_path)
+        if sess.status == "active":
+            sess.status = "completed"
+        sess.ended_at = datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(sess)
+        return _session_to_dict(sess)
+
 
 def reap_stale_sessions(max_age_hours: float = 2.0, db_path: Optional[str] = None) -> int:
-    """
-    Auto-closes stale abandoned sessions (started > max_age_hours ago)
-    so they do not spin indefinitely on the admin live monitoring dashboard.
-    """
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        cursor.execute("SELECT id, started_at FROM sessions WHERE status = 'active'")
-        rows = cursor.fetchall()
+    with _get_orm_session(db_path) as db:
         now = datetime.now(timezone.utc)
-        reaped_count = 0
-        for r in rows:
-            sid = r["id"]
-            started_raw = r["started_at"]
-            try:
-                started_dt = datetime.fromisoformat(started_raw.replace("Z", "+00:00"))
-                if (now - started_dt).total_seconds() > (max_age_hours * 3600):
-                    cursor.execute(
-                        "UPDATE sessions SET status = 'abandoned', ended_at = ? WHERE id = ?",
-                        (now.isoformat(), sid)
-                    )
-                    reaped_count += 1
-            except Exception:
-                cursor.execute(
-                    "UPDATE sessions SET status = 'abandoned', ended_at = ? WHERE id = ?",
-                    (now.isoformat(), sid)
-                )
-                reaped_count += 1
-        if reaped_count > 0:
-            conn.commit()
-        return reaped_count
+        cutoff = now - timedelta(hours=max_age_hours)
+        active_rows = db.query(SessionModel).filter(SessionModel.status == "active").all()
+        reaped = 0
+        for s in active_rows:
+            st = s.started_at
+            if st is None:
+                s.status = "abandoned"
+                s.ended_at = now
+                reaped += 1
+                continue
+            if st.tzinfo is None:
+                st = st.replace(tzinfo=timezone.utc)
+            if st < cutoff:
+                s.status = "abandoned"
+                s.ended_at = now
+                reaped += 1
+        if reaped > 0:
+            db.commit()
+        return reaped
 
-def get_session(session_id: str, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM sessions WHERE id = ?", (session_id,))
-        row = cursor.fetchone()
-        if not row:
+
+def get_session(session_id: str, db_path: Optional[str] = None, tenant_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    with _get_orm_session(db_path) as db:
+        q = db.query(SessionModel).filter(SessionModel.id == session_id)
+        if tenant_id:
+            q = q.filter(SessionModel.tenant_id == tenant_id)
+        sess = q.first()
+        return _session_to_dict(sess) if sess else None
+
+
+def update_session_status(
+    session_id: str,
+    status: str,
+    cheating_status: Optional[str] = None,
+    tenant_id: Optional[str] = None,
+    db_path: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    with _get_orm_session(db_path) as db:
+        q = db.query(SessionModel).filter(SessionModel.id == session_id)
+        if tenant_id:
+            q = q.filter(SessionModel.tenant_id == tenant_id)
+        sess = q.first()
+        if not sess:
             return None
-        return dict(row)
-
-def update_session_status(session_id: str, status: str, cheating_status: Optional[str] = None, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
+        sess.status = status
         if cheating_status:
-            cursor.execute("UPDATE sessions SET status = ?, cheating_status = ? WHERE id = ?", (status, cheating_status, session_id))
-        else:
-            cursor.execute("UPDATE sessions SET status = ? WHERE id = ?", (status, session_id))
-        conn.commit()
-    return get_session(session_id, db_path)
+            sess.cheating_status = cheating_status
+        db.commit()
+        db.refresh(sess)
+        return _session_to_dict(sess)
 
-def submit_exam_answers(session_id: str, answers: Dict[str, Any], exam_code: Optional[str] = None, db_path: Optional[str] = None) -> Dict[str, Any]:
-    """
-    Grades candidate's submitted answers against the exam questions.
-    Computes score, percentage, and updates session with score + cheating status.
-    """
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM sessions WHERE id = ?", (session_id,))
-        s_row = cursor.fetchone()
-        if not s_row:
+
+def submit_exam_answers(
+    session_id: str,
+    answers: Dict[str, Any],
+    exam_code: Optional[str] = None,
+    db_path: Optional[str] = None,
+) -> Dict[str, Any]:
+    with _get_orm_session(db_path) as db:
+        sess = db.query(SessionModel).filter(SessionModel.id == session_id).first()
+        if not sess:
             raise ValueError("Session not found")
 
-        code = exam_code or s_row["exam_code"]
-        exam = get_exam_by_code(code, db_path)
-        
+        code = (exam_code or sess.exam_code).strip().upper()
+        exam = db.query(ExamModel).filter(
+            ExamModel.tenant_id == sess.tenant_id,
+            func.upper(ExamModel.code) == code,
+        ).first() or db.query(ExamModel).filter(func.upper(ExamModel.code) == code).first()
+
+        # Server-side deadline integrity validation (+120s submission network grace)
+        late_submission = False
+        if exam and sess.started_at:
+            st = sess.started_at
+            if st.tzinfo is None:
+                st = st.replace(tzinfo=timezone.utc)
+            elapsed_secs = (datetime.now(timezone.utc) - st).total_seconds()
+            allowed_secs = (exam.duration_mins or 30) * 60 + 120
+            if elapsed_secs > allowed_secs:
+                late_submission = True
+
         total_earned = 0.0
         max_possible = 0.0
         breakdown = []
 
-        if exam and exam.get("questions"):
-            questions = exam["questions"]
+        questions = exam.questions_json if (exam and isinstance(exam.questions_json, list)) else []
+        if questions:
             for q in questions:
                 q_id = q.get("id")
                 points = float(q.get("points", 10))
@@ -647,10 +656,9 @@ def submit_exam_answers(session_id: str, answers: Dict[str, Any], exam_code: Opt
                     earned = 0.0
                     is_correct = False
                     details = ""
-
                     if candidate_code and test_cases:
                         try:
-                            from backend.app.routers.coding import execute_python_sandbox, TestCaseSchema
+                            from backend.app.routers.coding import TestCaseSchema, execute_python_sandbox
                             tc_schemas = [TestCaseSchema(**tc) for tc in test_cases]
                             eval_summary = execute_python_sandbox(candidate_code, tc_schemas, run_hidden=True, timeout_secs=4.0)
                             earned = eval_summary.score_earned
@@ -658,7 +666,6 @@ def submit_exam_answers(session_id: str, answers: Dict[str, Any], exam_code: Opt
                             details = f"Passed {eval_summary.passed_tests}/{eval_summary.total_tests} test cases ({eval_summary.status})"
                         except Exception as e:
                             details = f"Execution error: {str(e)}"
-                    
                     total_earned += earned
                     breakdown.append({
                         "question_id": q_id,
@@ -668,7 +675,7 @@ def submit_exam_answers(session_id: str, answers: Dict[str, Any], exam_code: Opt
                         "is_correct": is_correct,
                         "points_earned": earned,
                         "max_points": points,
-                        "detail": details
+                        "detail": details,
                     })
                 else:
                     correct_ans = str(q.get("correct", "")).strip().upper()
@@ -684,70 +691,103 @@ def submit_exam_answers(session_id: str, answers: Dict[str, Any], exam_code: Opt
                         "correct_answer": correct_ans,
                         "is_correct": is_correct,
                         "points_earned": earned,
-                        "max_points": points
+                        "max_points": points,
                     })
         else:
-            # Fallback default: 100 points
             max_possible = 100.0
             total_earned = 100.0 if len(answers) > 0 else 0.0
 
         percentage = round((total_earned / max_possible * 100.0), 1) if max_possible > 0 else 0.0
-        
-        # Determine cheating verdict based on session violations
-        cursor.execute("SELECT COUNT(*) as v_count FROM events WHERE session_id = ?", (session_id,))
-        v_count = cursor.fetchone()["v_count"]
 
-        cursor.execute("SELECT COUNT(*) as high_sev FROM events WHERE session_id = ? AND severity IN ('high', 'critical')", (session_id,))
-        high_sev = cursor.fetchone()["high_sev"]
+        v_count = db.query(func.count(EventModel.id)).filter(EventModel.session_id == session_id).scalar() or 0
+        high_sev = (
+            db.query(func.count(EventModel.id))
+            .filter(EventModel.session_id == session_id, EventModel.severity.in_(["high", "critical"]))
+            .scalar()
+            or 0
+        )
 
-        risk_score = s_row["risk_score"]
-        current_status = s_row["status"]
+        # Resolve per-institution flag threshold when available
+        tenant_flag_threshold = 15.0
+        tenant = db.query(Tenant).filter(Tenant.id == sess.tenant_id).first()
+        if tenant and isinstance(tenant.config_json, dict):
+            th = tenant.config_json.get("proctoring_thresholds") or {}
+            if isinstance(th, dict) and th.get("flag_threshold") is not None:
+                tenant_flag_threshold = float(th["flag_threshold"])
 
-        # Cheating rules:
-        # If risk_score >= 15.0 OR high severity violations >= 2 OR phone/secondary device detected:
-        if risk_score >= 15.0 or high_sev >= 2:
+        risk_score = float(sess.risk_score or 0.0)
+        if risk_score >= tenant_flag_threshold or high_sev >= 2:
             cheating_verdict = "cheated"
             session_status = "flagged"
-        elif risk_score >= 8.0 or high_sev >= 1:
+        elif risk_score >= (tenant_flag_threshold * 0.53) or high_sev >= 1:
             cheating_verdict = "suspicious"
-            session_status = "flagged" if current_status == "flagged" else "completed"
+            session_status = "flagged" if sess.status == "flagged" else "completed"
         else:
             cheating_verdict = "clean"
             session_status = "completed"
 
-        ended_at = datetime.now(timezone.utc).isoformat()
-        cursor.execute("""
-            UPDATE sessions
-            SET score = ?, max_score = ?, percentage = ?, answers_json = ?, cheating_status = ?, status = ?, ended_at = ?
-            WHERE id = ?
-        """, (total_earned, max_possible, percentage, json.dumps(answers), cheating_verdict, session_status, ended_at, session_id))
-        conn.commit()
+        sess.score = total_earned
+        sess.max_score = max_possible
+        sess.percentage = percentage
+        sess.answers_json = answers
+        sess.cheating_status = cheating_verdict
+        sess.status = session_status
+        sess.ended_at = datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(sess)
 
-        updated_session = get_session(session_id, db_path)
+        pass_marks = exam.pass_marks if exam else 50
         return {
-            "session": updated_session,
+            "session": _session_to_dict(sess, violation_count=int(v_count)),
             "score": total_earned,
             "max_score": max_possible,
             "percentage": percentage,
-            "passed": percentage >= (exam.get("pass_marks", 50) if exam else 50),
+            "passed": percentage >= pass_marks,
             "cheating_status": cheating_verdict,
-            "violation_count": v_count,
-            "breakdown": breakdown
+            "violation_count": int(v_count),
+            "late_submission": late_submission,
+            "breakdown": breakdown,
         }
 
-def list_sessions(db_path: Optional[str] = None) -> List[Dict[str, Any]]:
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        cursor.execute("""
-            SELECT s.*, 
-                   (SELECT COUNT(*) FROM events e WHERE e.session_id = s.id) as violation_count,
-                   (SELECT COUNT(*) FROM events e WHERE e.session_id = s.id AND e.type = 'tab_switch') as tab_switch_count,
-                   (SELECT COUNT(*) FROM events e WHERE e.session_id = s.id AND e.type IN ('phone_detected', 'secondary_device_detected')) as device_detected_count
-            FROM sessions s
-            ORDER BY s.started_at DESC
-        """)
-        rows = cursor.fetchall()
-        return [dict(r) for r in rows]
+
+def list_sessions(db_path: Optional[str] = None, tenant_id: Optional[str] = None, limit: int = 500) -> List[Dict[str, Any]]:
+    with _get_orm_session(db_path) as db:
+        q = db.query(SessionModel)
+        if tenant_id:
+            q = q.filter(SessionModel.tenant_id == tenant_id)
+        sessions = q.order_by(SessionModel.started_at.desc()).limit(limit).all()
+        if not sessions:
+            return []
+
+        sids = [s.id for s in sessions]
+        agg_rows = (
+            db.query(
+                EventModel.session_id,
+                func.count(EventModel.id).label("v_cnt"),
+                func.sum(case((EventModel.type == "tab_switch", 1), else_=0)).label("tab_cnt"),
+                func.sum(
+                    case((EventModel.type.in_(["phone_detected", "secondary_device_detected"]), 1), else_=0)
+                ).label("dev_cnt"),
+            )
+            .filter(EventModel.session_id.in_(sids))
+            .group_by(EventModel.session_id)
+            .all()
+        )
+        agg_map = {r.session_id: r for r in agg_rows}
+
+        out = []
+        for s in sessions:
+            m = agg_map.get(s.id)
+            out.append(
+                _session_to_dict(
+                    s,
+                    violation_count=int(m.v_cnt or 0) if m else 0,
+                    tab_switch_count=int(m.tab_cnt or 0) if m else 0,
+                    device_detected_count=int(m.dev_cnt or 0) if m else 0,
+                )
+            )
+        return out
+
 
 def add_event(
     session_id: str,
@@ -756,155 +796,207 @@ def add_event(
     detail: str = "",
     evidence_path: Optional[str] = None,
     weight: float = 0.0,
-    db_path: Optional[str] = None
+    db_path: Optional[str] = None,
 ) -> Dict[str, Any]:
-    timestamp = datetime.now(timezone.utc).isoformat()
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        cursor.execute(
-            "INSERT INTO events (session_id, type, severity, detail, timestamp, evidence_path) VALUES (?, ?, ?, ?, ?, ?)",
-            (session_id, event_type, severity, detail, timestamp, evidence_path)
+    with _get_orm_session(db_path) as db:
+        sess = db.query(SessionModel).filter(SessionModel.id == session_id).first()
+
+        # Prevent unbounded event table spam on a single session
+        existing_cnt = db.query(func.count(EventModel.id)).filter(EventModel.session_id == session_id).scalar() or 0
+        if existing_cnt >= settings.MAX_EVENT_ROWS_PER_SESSION:
+            last_ev = db.query(EventModel).filter(EventModel.session_id == session_id).order_by(EventModel.id.desc()).first()
+            return _event_to_dict(last_ev) if last_ev else {"id": 0, "session_id": session_id, "type": event_type, "severity": severity}
+
+        ev = EventModel(
+            session_id=session_id,
+            type=event_type,
+            severity=severity,
+            detail=detail,
+            evidence_path=evidence_path,
         )
-        
-        # Update session risk score & status
-        cursor.execute("SELECT risk_score, status, cheating_status FROM sessions WHERE id = ?", (session_id,))
-        s_row = cursor.fetchone()
-        if s_row:
-            new_risk = s_row["risk_score"] + weight
-            status = s_row["status"]
-            cheating_status = s_row["cheating_status"] or "clean"
+        db.add(ev)
 
-            # Critical events instantly flag candidate
-            if event_type in ("phone_detected", "secondary_device_detected", "face_mismatch") or new_risk >= 15.0:
-                status = "flagged"
-                cheating_status = "cheated"
-            elif new_risk >= 8.0 and status != "flagged":
-                cheating_status = "suspicious"
+        if sess:
+            new_risk = float(sess.risk_score or 0.0) + weight
+            sess.risk_score = new_risk
+            flag_thresh = 15.0
+            tenant = db.query(Tenant).filter(Tenant.id == sess.tenant_id).first()
+            if tenant and isinstance(tenant.config_json, dict):
+                th = tenant.config_json.get("proctoring_thresholds") or {}
+                if isinstance(th, dict) and th.get("flag_threshold") is not None:
+                    flag_thresh = float(th["flag_threshold"])
 
-            cursor.execute("UPDATE sessions SET risk_score = ?, status = ?, cheating_status = ? WHERE id = ?", (new_risk, status, cheating_status, session_id))
-        
-        event_id = cursor.lastrowid
-        conn.commit()
-        
-        cursor.execute("SELECT * FROM events WHERE id = ?", (event_id,))
-        event_row = cursor.fetchone()
-        return dict(event_row)
+            if event_type in ("phone_detected", "secondary_device_detected", "face_mismatch") or new_risk >= flag_thresh:
+                sess.status = "flagged"
+                sess.cheating_status = "cheated"
+            elif new_risk >= (flag_thresh * 0.53) and sess.status != "flagged":
+                sess.cheating_status = "suspicious"
+
+        db.commit()
+        db.refresh(ev)
+        return _event_to_dict(ev)
+
 
 def get_session_events(session_id: str, db_path: Optional[str] = None) -> List[Dict[str, Any]]:
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM events WHERE session_id = ? ORDER BY id ASC", (session_id,))
-        rows = cursor.fetchall()
-        return [dict(r) for r in rows]
+    with _get_orm_session(db_path) as db:
+        rows = db.query(EventModel).filter(EventModel.session_id == session_id).order_by(EventModel.id.asc()).all()
+        return [_event_to_dict(r) for r in rows]
 
-# STUDENT PORTAL FUNCTIONS
 
-def get_or_create_student(name: str, email: str, roll_number: str, db_path: Optional[str] = None) -> Dict[str, Any]:
+# ==============================================================================
+# STUDENT PORTAL FUNCTIONS (UNIFIED OVER USER + STUDENTPROFILE)
+# ==============================================================================
+
+def _user_to_student_dict(u: User) -> Dict[str, Any]:
+    prof = u.student_profile
+    return {
+        "id": u.id,
+        "tenant_id": u.tenant_id,
+        "name": u.full_name or "Student",
+        "email": u.email,
+        "roll_number": prof.enrollment_id if prof else "",
+        "created_at": _iso(u.created_at),
+    }
+
+
+def get_or_create_student(
+    name: str,
+    email: str,
+    roll_number: str,
+    tenant_id: Optional[str] = None,
+    db_path: Optional[str] = None,
+) -> Dict[str, Any]:
     email_clean = email.strip().lower()
     roll_clean = roll_number.strip().upper()
     name_clean = name.strip() or "Student"
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM students WHERE LOWER(email) = ? OR UPPER(roll_number) = ?", (email_clean, roll_clean))
-        existing = cursor.fetchone()
-        if existing:
-            # Update name if provided and wasn't set
-            if name_clean and existing["name"] != name_clean:
-                cursor.execute("UPDATE students SET name = ? WHERE id = ?", (name_clean, existing["id"]))
-                conn.commit()
-                cursor.execute("SELECT * FROM students WHERE id = ?", (existing["id"],))
-                return dict(cursor.fetchone())
-            return dict(existing)
+    with _get_orm_session(db_path) as db:
+        u = db.query(User).filter(func.lower(User.email) == email_clean).first()
+        if not u and roll_clean:
+            prof = db.query(StudentProfile).filter(func.upper(StudentProfile.enrollment_id) == roll_clean).first()
+            if prof:
+                u = prof.user
+        if u:
+            if name_clean and u.full_name != name_clean:
+                u.full_name = name_clean
+                db.commit()
+                db.refresh(u)
+            return _user_to_student_dict(u)
 
-        new_id = str(uuid.uuid4())
-        created_at = datetime.now(timezone.utc).isoformat()
-        cursor.execute(
-            "INSERT INTO students (id, name, email, roll_number, created_at) VALUES (?, ?, ?, ?, ?)",
-            (new_id, name_clean, email_clean, roll_clean, created_at)
+        tid = _resolve_tenant_id(db, tenant_id)
+        u = User(
+            tenant_id=tid,
+            email=email_clean,
+            password_hash=hash_password("StudentPass2026!"),
+            full_name=name_clean,
+            role="student",
+            is_active=True,
+            is_verified=False,
         )
-        conn.commit()
-        cursor.execute("SELECT * FROM students WHERE id = ?", (new_id,))
-        return dict(cursor.fetchone())
+        db.add(u)
+        db.flush()
+        db.add(
+            StudentProfile(
+                user_id=u.id,
+                enrollment_id=roll_clean or f"STU-{u.id[:6].upper()}",
+                department="General",
+                verification_status="pending",
+            )
+        )
+        db.commit()
+        db.refresh(u)
+        return _user_to_student_dict(u)
+
 
 def get_student_by_credentials(email: str, roll_number: str, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
     email_clean = email.strip().lower()
     roll_clean = roll_number.strip().upper()
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        cursor.execute(
-            "SELECT * FROM students WHERE LOWER(email) = ? AND UPPER(roll_number) = ?",
-            (email_clean, roll_clean)
-        )
-        row = cursor.fetchone()
-        if row:
-            return dict(row)
-        return None
+    with _get_orm_session(db_path) as db:
+        u = db.query(User).filter(func.lower(User.email) == email_clean, User.role == "student").first()
+        if not u or not u.student_profile:
+            return None
+        if (u.student_profile.enrollment_id or "").strip().upper() != roll_clean:
+            return None
+        return _user_to_student_dict(u)
+
 
 def get_student_by_id(student_id: str, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM students WHERE id = ?", (student_id,))
-        row = cursor.fetchone()
-        return dict(row) if row else None
+    with _get_orm_session(db_path) as db:
+        u = db.query(User).filter(User.id == student_id).first()
+        return _user_to_student_dict(u) if u else None
 
-def get_student_dashboard_data(student_id_or_email: str, db_path: Optional[str] = None) -> Dict[str, Any]:
-    with get_connection(db_path) as conn:
-        cursor = conn.cursor()
-        # Find student record
-        cursor.execute(
-            "SELECT * FROM students WHERE id = ? OR LOWER(email) = ?",
-            (student_id_or_email, student_id_or_email.lower())
-        )
-        s_row = cursor.fetchone()
-        student_info = dict(s_row) if s_row else None
-        
+
+def get_student_dashboard_data(
+    student_id_or_email: str,
+    db_path: Optional[str] = None,
+    tenant_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    with _get_orm_session(db_path) as db:
+        ident = student_id_or_email.strip()
+        u = db.query(User).filter((User.id == ident) | (func.lower(User.email) == ident.lower())).first()
+        student_info = _user_to_student_dict(u) if u else None
         cand_name = student_info["name"] if student_info else ""
-        student_id = student_info["id"] if student_info else student_id_or_email
-        student_email = student_info["email"] if student_info else student_id_or_email
+        student_id = student_info["id"] if student_info else ident
+        student_email = student_info["email"] if student_info else ident
+        eff_tid = tenant_id or (u.tenant_id if u else None)
 
-        # Find historical sessions
-        cursor.execute("""
-            SELECT s.*, e.title as exam_title, e.pass_marks, e.duration_mins,
-                   (SELECT COUNT(*) FROM events ev WHERE ev.session_id = s.id) as violation_count,
-                   (SELECT COUNT(*) FROM events ev WHERE ev.session_id = s.id AND ev.type = 'tab_switch') as tab_switch_count,
-                   (SELECT COUNT(*) FROM events ev WHERE ev.session_id = s.id AND ev.type IN ('phone_detected', 'secondary_device_detected')) as device_detected_count
-            FROM sessions s
-            LEFT JOIN exams e ON UPPER(s.exam_code) = UPPER(e.code)
-            WHERE s.student_id = ? OR LOWER(s.student_email) = ? OR (s.candidate_name = ? AND s.student_id IS NULL)
-            ORDER BY s.started_at DESC
-        """, (student_id, student_email.lower(), cand_name))
-        session_rows = cursor.fetchall()
+        s_q = db.query(SessionModel).filter(
+            or_(
+                SessionModel.student_id == student_id,
+                func.lower(SessionModel.student_email) == student_email.lower(),
+                (SessionModel.candidate_name == cand_name) & (SessionModel.student_id.is_(None)),
+            )
+        )
+        if eff_tid:
+            s_q = s_q.filter(SessionModel.tenant_id == eff_tid)
+        sessions = s_q.order_by(SessionModel.started_at.desc()).limit(100).all()
+
+        sids = [s.id for s in sessions]
+        events_by_sid: Dict[str, List[Dict[str, Any]]] = {sid: [] for sid in sids}
+        if sids:
+            ev_rows = db.query(EventModel).filter(EventModel.session_id.in_(sids)).order_by(EventModel.id.asc()).all()
+            for ev in ev_rows:
+                events_by_sid.setdefault(ev.session_id, []).append({
+                    "type": ev.type,
+                    "severity": ev.severity,
+                    "detail": ev.detail,
+                    "timestamp": _iso(ev.timestamp),
+                })
+
+        ex_q = db.query(ExamModel)
+        if eff_tid:
+            ex_q = ex_q.filter(ExamModel.tenant_id == eff_tid)
+        exams = ex_q.order_by(ExamModel.created_at.desc()).all()
+        exam_by_code = {ex.code.upper(): ex for ex in exams}
+
         history = []
-        for sr in session_rows:
-            item = dict(sr)
-            # Fetch events for this session
-            cursor.execute("SELECT type, severity, detail, timestamp FROM events WHERE session_id = ? ORDER BY id ASC", (item["id"],))
-            item["events"] = [dict(ev) for ev in cursor.fetchall()]
+        for s in sessions:
+            ex = exam_by_code.get(s.exam_code.upper())
+            evs = events_by_sid.get(s.id, [])
+            v_count = len(evs)
+            tab_cnt = sum(1 for e in evs if e["type"] == "tab_switch")
+            dev_cnt = sum(1 for e in evs if e["type"] in ("phone_detected", "secondary_device_detected"))
+            item = _session_to_dict(s, violation_count=v_count, tab_switch_count=tab_cnt, device_detected_count=dev_cnt)
+            item["exam_title"] = ex.title if ex else "Online Assessment"
+            item["pass_marks"] = ex.pass_marks if ex else 50
+            item["duration_mins"] = ex.duration_mins if ex else 30
+            item["events"] = evs
             history.append(item)
 
-        # Statistics computation
         total_taken = len(history)
         completed = [h for h in history if h.get("status") in ("completed", "flagged") and h.get("percentage") is not None]
         avg_pct = round(sum(h["percentage"] for h in completed) / len(completed), 1) if completed else 0.0
         passed_count = sum(1 for h in completed if (h.get("percentage") or 0) >= (h.get("pass_marks") or 50))
         clean_count = sum(1 for h in completed if h.get("cheating_status") == "clean")
-        flagged_count = sum(1 for h in completed if h.get("cheating_status") in ("cheated", "suspicious") or h.get("status") == "flagged")
+        flagged_count = sum(
+            1 for h in completed if h.get("cheating_status") in ("cheated", "suspicious") or h.get("status") == "flagged"
+        )
         total_violations = sum(h.get("violation_count", 0) for h in history)
 
-        # Retrieve all exams available/scheduled
-        cursor.execute("SELECT * FROM exams ORDER BY created_at DESC")
-        exams_raw = cursor.fetchall()
         all_exams = []
-        for er in exams_raw:
-            ex = dict(er)
-            try:
-                ex["questions"] = json.loads(ex.get("questions_json", "[]"))
-                ex["question_count"] = len(ex["questions"])
-            except Exception:
-                ex["questions"] = []
-                ex["question_count"] = 0
-            ex.pop("questions_json", None)
-            all_exams.append(ex)
+        for ex in exams:
+            ex_d = _exam_to_dict(ex)
+            ex_d.pop("questions_json", None)
+            all_exams.append(ex_d)
 
         return {
             "student": student_info,
@@ -915,8 +1007,8 @@ def get_student_dashboard_data(student_id_or_email: str, db_path: Optional[str] 
                 "passed_count": passed_count,
                 "clean_count": clean_count,
                 "flagged_count": flagged_count,
-                "total_violations": total_violations
+                "total_violations": total_violations,
             },
             "history": history,
-            "exams": all_exams
+            "exams": all_exams,
         }

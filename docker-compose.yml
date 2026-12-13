@@ -1,7 +1,5 @@
-version: '3.8'
-
 services:
-  # Core ProctorLite FastAPI Application
+  # Local Full-Stack Development API (seeds sample universities/exams ONLY locally)
   api:
     build:
       context: .
@@ -11,24 +9,31 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - ENVIRONMENT=production
+      - ENVIRONMENT=development
+      - SEED_SAMPLE_DATA=true
+      - PORT=8000
       - DATABASE_URL=postgresql://proctor_user:proctor_secure_password@db:5432/proctorlite_db
       - REDIS_URL=redis://redis:6379/0
-      - STORAGE_BACKEND=local
+      - STORAGE_BACKEND=s3
       - STORAGE_DIR=/app/evidence
-      - SECRET_KEY=3c726e39fe5378505df90689879db97fe2c2be12c4834d8c7c2ce67d2370a1ba
+      - S3_ENDPOINT=http://minio:9000
+      - S3_ACCESS_KEY_ID=minioadmin
+      - S3_SECRET_ACCESS_KEY=minioadmin
+      - S3_BUCKET_NAME=proctorlite-evidence
+      - SECRET_KEY=dev-docker-secret-key-change-in-production-32chars
       - OWNER_EMAIL=owner@proctorlite.com
       - OWNER_PASSWORD=OwnerMaster2026!
     volumes:
       - evidence_data:/app/evidence
-      - ./models:/app/models
     depends_on:
       db:
         condition: service_healthy
       redis:
-        condition: service_started
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
 
-  # PostgreSQL 16 Enterprise Database
+  # Local PostgreSQL 16 (mirrors cloud Supabase PostgreSQL)
   db:
     image: postgres:16-alpine
     container_name: proctorlite-db
@@ -45,9 +50,9 @@ services:
       test: ["CMD-SHELL", "pg_isready -U proctor_user -d proctorlite_db"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
 
-  # Redis Cache & Telemetry Message Broker
+  # Local Redis 7 (mirrors cloud Upstash Redis)
   redis:
     image: redis:7-alpine
     container_name: proctorlite-redis
@@ -56,8 +61,13 @@ services:
       - "6379:6379"
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
-  # MinIO Object Storage (S3-Compatible Evidence Vault)
+  # Local MinIO S3 Storage (mirrors Cloudflare R2)
   minio:
     image: minio/minio:latest
     container_name: proctorlite-minio
@@ -72,8 +82,37 @@ services:
     volumes:
       - minio_data:/data
 
+  # Automatically creates the local evidence bucket on first boot
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      until (/usr/bin/mc alias set local http://minio:9000 minioadmin minioadmin); do sleep 2; done;
+      /usr/bin/mc mb -p local/proctorlite-evidence || true;
+      exit 0;
+      "
+
+  # React + Vite SPA Dev Server (proxied cleanly to FastAPI container)
+  frontend:
+    image: node:20-alpine
+    container_name: proctorlite-frontend
+    working_dir: /app
+    command: sh -c "npm install --prefer-offline || npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_PROXY_TARGET=http://api:8000
+    volumes:
+      - ./frontend-react:/app
+      - frontend_node_modules:/app/node_modules
+    depends_on:
+      - api
+
 volumes:
   postgres_data:
   redis_data:
   minio_data:
   evidence_data:
+  frontend_node_modules:

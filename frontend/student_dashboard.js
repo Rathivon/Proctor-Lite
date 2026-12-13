@@ -194,7 +194,7 @@
         <td style="padding: 14px 18px;">${cheatingBadge}</td>
         <td style="padding: 14px 18px;">${flagBtnHtml}</td>
         <td style="padding: 14px 18px; text-align: right;">
-          <a href="/api/sessions/${session.id}/report?format=html&token=bETU@1310" target="_blank" class="btn btn-secondary" style="font-size: 11px; padding: 5px 12px; display: inline-flex; align-items: center; gap: 4px;">
+          <a href="/api/student/sessions/${session.id}/report?format=html&token=${encodeURIComponent(studentToken)}" target="_blank" class="btn btn-secondary" style="font-size: 11px; padding: 5px 12px; display: inline-flex; align-items: center; gap: 4px;">
             <span>Report</span>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
@@ -222,7 +222,7 @@
 
       const isScheduled = ex.status === 'scheduled' || !!ex.schedule_start;
       const statusBadge = isScheduled
-        ? `<span class="badge" style="background: var(--accent-purple-bg); color: var(--accent-purple); border: 1px solid var(--accent-purple-border); font-weight: 700;">📅 SCHEDULED</span>`
+        ? `<span class="badge badge-completed">SCHEDULED</span>`
         : `<span class="badge badge-active" style="font-weight: 700;">🟢 ACTIVE NOW</span>`;
 
       let scheduleInfo = '';
@@ -336,11 +336,9 @@
 
   // Logout handler
   logoutBtn.addEventListener('click', () => {
-    if (confirm('Are you sure you want to log out of your student dashboard?')) {
-      localStorage.removeItem('proctor_student_token');
-      sessionStorage.clear();
-      window.location.href = 'index.html';
-    }
+    localStorage.removeItem('proctor_student_token');
+    sessionStorage.clear();
+    window.location.href = 'index.html';
   });
 
   function escapeHtml(str) {

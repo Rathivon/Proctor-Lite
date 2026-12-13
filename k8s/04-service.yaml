@@ -1,0 +1,14 @@
+# Service exposes a stable cluster endpoint across all api pods (load-balanced)
+apiVersion: v1
+kind: Service
+metadata:
+  name: proctorlite-api-svc
+  namespace: proctorlite
+spec:
+  type: LoadBalancer
+  selector:
+    app: proctorlite-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000

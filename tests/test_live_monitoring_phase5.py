@@ -65,7 +65,7 @@ def test_reap_stale_sessions():
     # Simulate old started_at (3 hours ago)
     import sqlite3
     conn = sqlite3.connect(TEST_DB)
-    conn.execute("UPDATE sessions SET started_at = '2026-10-10T10:00:00Z' WHERE id = ?", (sid,))
+    conn.execute("UPDATE sessions_v3 SET started_at = '2026-10-10 10:00:00' WHERE id = ?", (sid,))
     conn.commit()
     conn.close()
 

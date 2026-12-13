@@ -7,12 +7,16 @@ import numpy as np
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Tuple, Dict, Any, List
 
+from backend.app.config import settings
+from backend.app.core.redis_client import cache_manager
+from backend.app.core.storage import evidence_storage
+
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _IS_VERCEL = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
 _DEFAULT_EVIDENCE_DIR = "/tmp/proctorlite_data/evidence" if _IS_VERCEL else os.path.join(_BASE_DIR, "evidence")
 EVIDENCE_DIR = os.getenv("EVIDENCE_DIR", _DEFAULT_EVIDENCE_DIR)
 MAX_SESSION_BYTES = 50 * 1024 * 1024  # 50 MB limit
-RETENTION_DAYS = 30  # 30 days retention
+RETENTION_DAYS = settings.RETENTION_DAYS_EVIDENCE
 
 # Load OpenCV Haar Cascades
 FRONTAL_FACE_CASCADE_PATH = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
@@ -31,12 +35,7 @@ def ensure_evidence_dir(session_id: str) -> str:
     return session_dir
 
 def get_session_storage_size(session_id: str) -> int:
-    session_dir = ensure_evidence_dir(session_id)
-    total_bytes = 0
-    for root, _, files in os.walk(session_dir):
-        for f in files:
-            total_bytes += os.path.getsize(os.path.join(root, f))
-    return total_bytes
+    return evidence_storage.get_prefix_size_bytes(sanitize_filename(session_id))
 
 def decode_base64_frame(base64_str: str) -> Optional[np.ndarray]:
     """Decodes base64 string to OpenCV BGR image matrix, resized to 640x480."""
@@ -79,61 +78,38 @@ def save_screenshot_evidence(session_id: str, base64_str: str, event_type: str =
     return save_evidence_image(session_id, frame, event_type)
 
 def save_evidence_image(session_id: str, frame: np.ndarray, event_type: str) -> Optional[str]:
-    """Saves JPEG frame image with quality 70 if session size < 50MB."""
-    if get_session_storage_size(session_id) >= MAX_SESSION_BYTES:
+    """Saves JPEG frame image with quality 70 to R2/local store if session size < 50MB."""
+    safe_session = sanitize_filename(session_id)
+    if get_session_storage_size(safe_session) >= MAX_SESSION_BYTES:
         return None  # Storage quota reached
 
-    session_dir = ensure_evidence_dir(session_id)
     timestamp_str = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
     filename = f"{timestamp_str}_{sanitize_filename(event_type)}.jpg"
-    filepath = os.path.join(session_dir, filename)
 
-    # Encode as JPEG with quality 70
+    # Encode as JPEG with quality 70 and release buffer promptly
     success, buffer = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 70])
     if not success:
         return None
+    raw_bytes = buffer.tobytes()
+    del buffer
 
-    with open(filepath, "wb") as f:
-        f.write(buffer.tobytes())
-
-    # Return web relative path
-    return f"/evidence/{sanitize_filename(session_id)}/{filename}"
+    return evidence_storage.put_bytes(f"{safe_session}/{filename}", raw_bytes, content_type="image/jpeg")
 
 def cleanup_old_evidence(days: int = RETENTION_DAYS):
-    """Deletes evidence files older than specified days."""
-    if not os.path.exists(EVIDENCE_DIR):
-        return
-    cutoff = time.time() - (days * 86400)
-    for root, _, files in os.walk(EVIDENCE_DIR):
-        for f in files:
-            file_path = os.path.join(root, f)
-            if os.path.getmtime(file_path) < cutoff:
-                try:
-                    os.remove(file_path)
-                except OSError:
-                    pass
+    """Deletes evidence files older than specified days from local disk and Cloudflare R2."""
+    return evidence_storage.cleanup_old_objects(days=days)
 
 class ViolationThrottler:
-    """Throttles and deduplicates continuous violation events to prevent alert flooding."""
+    """Throttles and deduplicates continuous violation events using Redis TTL (or bounded RAM fallback)."""
     def __init__(self, default_cooldown: float = 8.0):
         self.default_cooldown = default_cooldown
-        self.last_triggered: Dict[str, float] = {}
 
     def should_record(self, session_id: str, event_type: str, cooldown_secs: Optional[float] = None) -> bool:
         cd = cooldown_secs if cooldown_secs is not None else self.default_cooldown
-        key = f"{session_id}:{event_type}"
-        now = time.time()
-        last_time = self.last_triggered.get(key, 0.0)
-        if now - last_time >= cd:
-            self.last_triggered[key] = now
-            return True
-        return False
+        return cache_manager.allow_throttled_event(session_id, event_type, cd)
 
     def reset_session(self, session_id: str):
-        prefix = f"{session_id}:"
-        keys_to_del = [k for k in self.last_triggered if k.startswith(prefix)]
-        for k in keys_to_del:
-            self.last_triggered.pop(k, None)
+        cache_manager.reset_throttle_session(session_id)
 
 violation_throttler = ViolationThrottler(default_cooldown=8.0)
 
@@ -183,6 +159,10 @@ class TemporalConfirmationGate:
     def register_detection(self, session_id: str, violation_type: str, now: Optional[float] = None) -> bool:
         if now is None:
             now = time.time()
+        if len(self.detection_timestamps) > 250 and session_id not in self.detection_timestamps:
+            # Evict oldest session tracking entry to cap RAM on small containers
+            oldest = next(iter(self.detection_timestamps))
+            self.detection_timestamps.pop(oldest, None)
         if session_id not in self.detection_timestamps:
             self.detection_timestamps[session_id] = {}
         if violation_type not in self.detection_timestamps[session_id]:
@@ -237,6 +217,9 @@ class HaarFaceAnalyzer:
         face_count = len(frontal_faces)
         violations = []
 
+        if len(self.consecutive_counts) > 250 and session_id not in self.consecutive_counts:
+            oldest = next(iter(self.consecutive_counts))
+            self.consecutive_counts.pop(oldest, None)
         if session_id not in self.consecutive_counts:
             self.consecutive_counts[session_id] = {
                 "no_face": 0,
@@ -354,22 +337,26 @@ def extract_face_anchor(frame: np.ndarray) -> Tuple[bool, Optional[str], Optiona
     }
     return True, None, anchor_data
 
+def release_session_detector_state(session_id: str) -> None:
+    """Frees per-session CV counters, throttles, and confirmation windows on session end/disconnect."""
+    face_analyzer.consecutive_counts.pop(session_id, None)
+    confirmation_gate.reset(session_id)
+    violation_throttler.reset_session(session_id)
+
+
 def save_student_evidence(student_id: str, base64_str: str, file_type: str = "face") -> Optional[str]:
-    """Saves student onboarding photo (face/id_card) to evidence store."""
+    """Saves student onboarding photo (face/id_card) to R2/local evidence store."""
     frame = decode_base64_screenshot(base64_str, max_dim=800) if file_type == "id_card" else decode_base64_frame(base64_str)
     if frame is None:
         return None
 
-    student_dir = os.path.join(EVIDENCE_DIR, "students", sanitize_filename(student_id))
-    os.makedirs(student_dir, exist_ok=True)
+    safe_sid = sanitize_filename(student_id)
     filename = f"{sanitize_filename(file_type)}.jpg"
-    filepath = os.path.join(student_dir, filename)
 
     success, buffer = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
     if not success:
         return None
+    raw_bytes = buffer.tobytes()
+    del buffer
 
-    with open(filepath, "wb") as f:
-        f.write(buffer.tobytes())
-
-    return f"/evidence/students/{sanitize_filename(student_id)}/{filename}"
+    return evidence_storage.put_bytes(f"students/{safe_sid}/{filename}", raw_bytes, content_type="image/jpeg")

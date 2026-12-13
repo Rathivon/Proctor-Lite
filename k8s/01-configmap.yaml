@@ -1,0 +1,17 @@
+# Non-secret environment settings (sample seeding disabled for clean production/cloud DB)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: proctorlite-config
+  namespace: proctorlite
+data:
+  ENVIRONMENT: "production"
+  SEED_SAMPLE_DATA: "false"
+  PORT: "8000"
+  STORAGE_BACKEND: "s3"
+  S3_BUCKET_NAME: "proctorlite-evidence"
+  RETENTION_DAYS_EVENTS: "30"
+  RETENTION_DAYS_SESSIONS: "90"
+  RETENTION_DAYS_EVIDENCE: "15"
+  LIVE_FRAME_TTL_SECONDS: "15"
+  MAX_LIVE_FRAMES_RAM: "100"

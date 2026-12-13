@@ -1,15 +1,27 @@
+import json
 import os
-from typing import List, Optional
+import sys
+from typing import List, Optional, Union
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field
 
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _IS_VERCEL = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+_IS_PYTEST = ("pytest" in sys.modules) or bool(os.getenv("PYTEST_CURRENT_TEST"))
 _WRITABLE_DIR = "/tmp/proctorlite_data" if _IS_VERCEL else _BASE_DIR
 if _IS_VERCEL:
     os.makedirs(_WRITABLE_DIR, exist_ok=True)
 _DEFAULT_V3_DB = os.path.join(_WRITABLE_DIR, "proctorlite_v3.db").replace("\\", "/")
 _DEFAULT_V2_DB = os.path.join(_WRITABLE_DIR, "proctorlite.db").replace("\\", "/")
+
+
+def _normalize_database_url(raw_url: str) -> str:
+    """Enforce sslmode=require for Supabase PostgreSQL pooler connections."""
+    url = (raw_url or "").strip()
+    if "supabase.com" in url and "sslmode=" not in url:
+        sep = "&" if "?" in url else "?"
+        url = f"{url}{sep}sslmode=require"
+    return url
 
 class Settings(BaseSettings):
     # App
@@ -19,7 +31,24 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     PORT: int = 5000
     HOST: str = "0.0.0.0"
-    CORS_ORIGINS: List[str] = ["*"]
+    CORS_ORIGINS: Union[List[str], str] = ["*"]
+
+    @property
+    def cors_origins_list(self) -> List[str]:
+        raw = self.CORS_ORIGINS
+        if isinstance(raw, list):
+            return [str(o).strip() for o in raw if str(o).strip()] or ["*"]
+        text = str(raw or "").strip()
+        if not text:
+            return ["*"]
+        if text.startswith("["):
+            try:
+                parsed = json.loads(text)
+                if isinstance(parsed, list):
+                    return [str(o).strip() for o in parsed if str(o).strip()] or ["*"]
+            except Exception:
+                pass
+        return [item.strip() for item in text.split(",") if item.strip()] or ["*"]
 
     # Security
     SECRET_KEY: str = Field(
@@ -38,14 +67,30 @@ class Settings(BaseSettings):
     # Redis
     REDIS_URL: Optional[str] = None
 
-    # Storage
+    # Storage (supports both S3_* for Cloudflare R2 and MINIO_* locally)
     STORAGE_BACKEND: str = "local"
     STORAGE_DIR: str = "evidence"
+    S3_ENDPOINT: Optional[str] = None
+    S3_ACCESS_KEY_ID: Optional[str] = None
+    S3_SECRET_ACCESS_KEY: Optional[str] = None
+    S3_BUCKET_NAME: str = "proctorlite-evidence"
+    S3_REGION: str = "auto"
     MINIO_ENDPOINT: Optional[str] = "localhost:9000"
     MINIO_ACCESS_KEY: Optional[str] = "minioadmin"
     MINIO_SECRET_KEY: Optional[str] = "minioadmin"
     MINIO_BUCKET_NAME: str = "proctorlite-evidence"
     MINIO_SECURE: bool = False
+
+    # Free-tier auto-retention & memory limits (prevents DB / Redis / R2 / RAM bloat)
+    RETENTION_DAYS_EVENTS: int = 30
+    RETENTION_DAYS_SESSIONS: int = 90
+    RETENTION_DAYS_AUDIT_LOGS: int = 180
+    RETENTION_DAYS_EVIDENCE: int = 15
+    RETENTION_DAYS_REJECTED_VERIFICATION: int = 7
+    RETENTION_INTERVAL_MINUTES: int = 360
+    LIVE_FRAME_TTL_SECONDS: int = 15
+    MAX_LIVE_FRAMES_RAM: int = 100
+    MAX_EVENT_ROWS_PER_SESSION: int = 200
 
     # AI & Risk Thresholds (matching both v2 detectors & v3 pipeline)
     face_absent_seconds: float = 3.0
@@ -73,13 +118,36 @@ class Settings(BaseSettings):
     OWNER_EMAIL: str = "owner@proctorlite.com"
     OWNER_PASSWORD: str = "OwnerMaster2026!"
     admin_password: Optional[str] = None
+    SEED_SAMPLE_DATA: Optional[bool] = None
+
+    @property
+    def is_production(self) -> bool:
+        return (self.ENVIRONMENT or "").strip().lower() == "production"
+
+    @property
+    def seed_sample_data_enabled(self) -> bool:
+        """
+        Seeds demo universities/exams ONLY for local development & pytest runs.
+        Cloud PostgreSQL (Supabase) and production start completely clean with
+        only the Platform Owner bootstrap account unless SEED_SAMPLE_DATA=true.
+        """
+        if ("pytest" in sys.modules) or os.getenv("PYTEST_CURRENT_TEST"):
+            return True
+        if self.SEED_SAMPLE_DATA is not None:
+            return bool(self.SEED_SAMPLE_DATA)
+        if self.is_production:
+            return False
+        if "supabase.com" in (self.DATABASE_URL or "").lower():
+            return False
+        return True
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=None if _IS_PYTEST else os.path.join(_BASE_DIR, ".env"),
         env_file_encoding="utf-8",
         extra="ignore"
     )
 
 settings = Settings()
+settings.DATABASE_URL = _normalize_database_url(settings.DATABASE_URL)
 Config = Settings
 config = settings

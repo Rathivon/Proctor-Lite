@@ -9,7 +9,7 @@ class SessionModel(Base):
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     tenant_id = Column(String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
-    exam_id = Column(String(36), ForeignKey("exams_v3.id", ondelete="CASCADE"), nullable=False, index=True)
+    exam_id = Column(String(36), ForeignKey("exams_v3.id", ondelete="CASCADE"), nullable=True, index=True)
     student_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
     
     candidate_name = Column(String(120), nullable=False)
@@ -26,7 +26,7 @@ class SessionModel(Base):
     
     answers_json = Column(JSON, default=dict, nullable=True)
     
-    started_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    started_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
     ended_at = Column(DateTime, nullable=True)
     last_heartbeat_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
 
@@ -43,7 +43,7 @@ class EventModel(Base):
     severity = Column(String(30), default="low", nullable=False) # low, medium, high, critical
     confidence = Column(Float, default=1.0, nullable=False)
     detail = Column(Text, nullable=True)
-    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
     evidence_path = Column(String(255), nullable=True)
 
     session = relationship("SessionModel", back_populates="events")

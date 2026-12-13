@@ -12,6 +12,12 @@ venv/
 .venv/
 env/
 
+# Node / React Vite build & dependencies
+node_modules/
+frontend-react/node_modules/
+frontend-react/dist/
+*.tsbuildinfo
+
 # Local SQLite databases
 *.db
 *.db-journal

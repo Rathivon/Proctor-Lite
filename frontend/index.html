@@ -8,24 +8,24 @@
   <script src="theme.js"></script>
 </head>
 <body>
-  <header style="background: var(--bg-card); border-bottom: 1px solid var(--border-subtle); padding: 16px 36px; display: flex; justify-content: space-between; align-items: center; transition: var(--transition-normal);">
-    <a href="index.html" class="logo-container" style="display: flex; align-items: center; gap: 12px; text-decoration: none;">
-      <div style="width: 38px; height: 38px; background: linear-gradient(135deg, #38bdf8, #4f46e5); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 18px;">P</div>
+  <header style="height: 64px; background: var(--bg-card); border-bottom: 1px solid var(--border-subtle); padding: 0 28px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 50;">
+    <a href="index.html" class="logo-container" style="display: flex; align-items: center; gap: 11px; text-decoration: none;">
+      <div style="width: 34px; height: 34px; background: var(--accent-primary); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 16px;">P</div>
       <div>
-        <span style="font-size: 20px; font-weight: 800; color: var(--text-primary); font-family: var(--font-display);">ProctorLite</span>
-        <span class="badge badge-active" style="margin-left: 6px; font-size: 10px;">STUDENT PORTAL</span>
+        <span style="font-size: 17px; font-weight: 700; color: var(--text-primary); font-family: var(--font-display);">ProctorLite</span>
+        <span class="badge badge-active" style="margin-left: 8px; font-size: 10px;">STUDENT PORTAL</span>
       </div>
     </a>
     
-    <div style="display: flex; align-items: center; gap: 12px;">
+    <div style="display: flex; align-items: center; gap: 10px;">
       <!-- Theme Toggle Switcher -->
       <button type="button" class="theme-toggle-btn" id="themeToggleBtn" title="Toggle Theme">
-        <span>🌙</span> <span>Dark Mode</span>
+        <span>Dark</span>
       </button>
 
       <!-- Student Dashboard Navigation Link -->
-      <a href="student_dashboard.html" class="btn btn-secondary" style="padding: 7px 16px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px;">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <a href="student_dashboard.html" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12.5px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <rect x="3" y="3" width="7" height="7"></rect>
           <rect x="14" y="3" width="7" height="7"></rect>
           <rect x="14" y="14" width="7" height="7"></rect>
@@ -36,25 +36,25 @@
     </div>
   </header>
 
-  <main style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 20px;">
-    <div class="glass-panel" style="max-width: 620px; width: 100%; border: 1px solid var(--border-subtle); box-shadow: var(--shadow-lg); background: var(--bg-card); transition: var(--transition-normal);">
-      <div style="text-align: center; margin-bottom: 24px;">
-        <h2 style="font-size: 26px; font-weight: 800; margin-bottom: 6px; color: var(--text-primary);">Student Verification & Entry</h2>
-        <p style="color: var(--text-secondary); font-size: 14px; line-height: 1.5;">
-          Enter your student credentials and complete hardware checks to take your proctored assessment.
+  <main style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 32px 20px;">
+    <div class="glass-panel" style="max-width: 650px; width: 100%; padding: 28px 32px;">
+      <div style="margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid var(--border-subtle);">
+        <h2 style="font-size: 22px; font-weight: 700; margin-bottom: 4px; color: var(--text-primary);">Student Verification & Entry</h2>
+        <p style="color: var(--text-secondary); font-size: 13.5px; line-height: 1.5;">
+          Enter your student credentials and complete hardware checks to enter your proctored assessment.
         </p>
 
         <!-- Quick Demo Student Chips for Easy Testing -->
-        <div style="display: flex; justify-content: center; gap: 8px; margin-top: 14px; flex-wrap: wrap;">
-          <span style="font-size: 11px; color: var(--text-muted); align-self: center; font-weight: 600;">DEMO STUDENTS:</span>
-          <button type="button" class="badge badge-clean" style="cursor: pointer; border: 1px solid var(--border-subtle);" onclick="fillDemoStudent('Alex Johnson', 'alex@example.com', 'STU-1001')">
-            👤 Alex Johnson (Approved)
+        <div style="display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap;">
+          <span style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;">Demo Profiles:</span>
+          <button type="button" class="badge badge-clean" style="cursor: pointer;" onclick="fillDemoStudent('Alex Johnson', 'alex@example.com', 'STU-1001')">
+            Alex Johnson (Approved)
           </button>
-          <button type="button" class="badge badge-clean" style="cursor: pointer; border: 1px solid var(--border-subtle);" onclick="fillDemoStudent('Priya Sharma', 'priya@example.com', 'STU-1002')">
-            👤 Priya Sharma (Approved)
+          <button type="button" class="badge badge-clean" style="cursor: pointer;" onclick="fillDemoStudent('Priya Sharma', 'priya@example.com', 'STU-1002')">
+            Priya Sharma (Approved)
           </button>
-          <button type="button" class="badge badge-warning" style="cursor: pointer; border: 1px solid var(--border-subtle);" onclick="fillDemoStudent('Aarav Patel', 'aarav.p@apex.edu', 'STU-1003')">
-            👤 Aarav Patel (Pending Review)
+          <button type="button" class="badge badge-warning" style="cursor: pointer;" onclick="fillDemoStudent('Aarav Patel', 'aarav.p@apex.edu', 'STU-1003')">
+            Aarav Patel (Pending Review)
           </button>
         </div>
       </div>
@@ -67,15 +67,17 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="candidateRoll">Roll Number / Student ID <span style="color: var(--accent-rose);">*</span></label>
-            <input type="text" id="candidateRoll" class="form-input" placeholder="STU-1001" required autocomplete="off" style="text-transform: uppercase; font-family: var(--font-mono);">
+            <label class="form-label" for="candidateRoll">Roll Number / Student ID</label>
+            <input type="text" id="candidateRoll" class="form-input" placeholder="STU-1001" autocomplete="off" style="text-transform: uppercase; font-family: var(--font-mono);">
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="candidateName">Candidate Full Name <span style="color: var(--accent-rose);">*</span></label>
-          <input type="text" id="candidateName" class="form-input" placeholder="e.g. Alex Johnson" required autocomplete="name">
+          <label class="form-label" for="candidateName">Candidate Full Name</label>
+          <input type="text" id="candidateName" class="form-input" placeholder="e.g. Alex Johnson" autocomplete="name">
         </div>
+
+        <div id="studentTrustStatusBanner" style="display: none; margin-bottom: 14px; padding: 10px 14px; border-radius: var(--radius-sm); font-size: 12.5px; border: 1px solid var(--border-subtle); background: var(--bg-secondary);"></div>
 
         <div class="form-group">
           <label class="form-label" for="examSelect">Select or Enter Exam Code <span style="color: var(--accent-rose);">*</span></label>
@@ -88,79 +90,80 @@
         </div>
 
         <!-- Hardware & Biometric Readiness Pre-check -->
-        <div class="form-group" style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; transition: var(--transition-normal);">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <div class="form-group" style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 18px 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px;">
             <div>
-              <span style="font-size: 13px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px;">
-                <span>🛡️</span> System Readiness Checklist
+              <span style="font-size: 12px; font-weight: 700; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 7px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary)" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                System Readiness Checklist
               </span>
               <span style="font-size: 12px; color: var(--text-secondary); display: block; margin-top: 2px;">Webcam and student identity verification are required before exam entry.</span>
             </div>
             <span id="systemCheckBadge" class="status-badge-pending">0 / 2 Verified</span>
           </div>
 
-          <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div style="display: flex; flex-direction: column; gap: 10px;">
             <!-- Check Item 1: Camera -->
             <div class="checklist-card" id="camCheckCard">
-              <div style="display: flex; align-items: center; gap: 14px; flex: 1;">
-                <div class="webcam-container" style="height: 72px; width: 96px; border-radius: 8px; flex-shrink: 0; position: relative;">
+              <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 220px;">
+                <div class="webcam-container" style="height: 68px; width: 92px; border-radius: var(--radius-sm); flex-shrink: 0; position: relative;">
                   <video id="previewVideo" autoplay playsinline muted style="display:none; width: 100%; height: 100%; object-fit: cover;"></video>
-                  <div id="previewPlaceholder" style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--text-muted); font-size:10px; text-align:center; padding:4px;">
-                    <span style="font-size:18px;">📷</span>
+                  <div id="previewPlaceholder" style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--text-muted); font-size:10px; text-align:center; padding:4px; gap: 3px;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                     <span>Preview</span>
                   </div>
-                  <div class="webcam-face-guide" style="width: 50px; height: 60px; border-width: 1.5px;"></div>
+                  <div class="webcam-face-guide" style="width: 46px; height: 56px; border-width: 1.5px;"></div>
                 </div>
                 <div>
-                  <div style="font-size: 13px; font-weight: 700; color: var(--text-primary);">Webcam & Face Recognition</div>
+                  <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">Webcam & Face Recognition</div>
                   <div style="font-size: 12px; color: var(--text-secondary);">Continuous frame verification & gaze alignment.</div>
                 </div>
               </div>
-              <div style="display: flex; align-items: center; gap: 10px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
                 <span id="camCheckBadge" class="status-badge-pending">Pending</span>
-                <button type="button" id="testCamBtn" class="btn btn-secondary" style="font-size: 12px; padding: 7px 14px;">
+                <button type="button" id="testCamBtn" class="btn btn-secondary" style="font-size: 12px; padding: 6px 12px;">
                   Test Camera
                 </button>
               </div>
             </div>
 
             <!-- Camera Device Selector (appears if multiple cameras detected or on test) -->
-            <div id="cameraSelectContainer" style="display: none; padding: 10px 14px; background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border-subtle); margin-top: -4px;">
+            <div id="cameraSelectContainer" style="display: none; padding: 10px 14px; background: var(--bg-card); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <label for="cameraDeviceSelect" style="font-size: 11px; font-weight: 700; color: var(--text-secondary);">
-                  📹 Select Camera Hardware:
+                <label for="cameraDeviceSelect" style="font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase;">
+                  Camera Hardware Device
                 </label>
-                <span id="cameraInfoBadge" style="font-size: 11px; color: var(--accent-indigo); font-weight: 600;"></span>
+                <span id="cameraInfoBadge" style="font-size: 11px; color: var(--accent-primary); font-weight: 600;"></span>
               </div>
-              <select id="cameraDeviceSelect" style="width: 100%; padding: 7px 10px; border-radius: 6px; background: var(--bg-secondary); border: 1px solid var(--border-subtle); color: var(--text-primary); font-size: 12px; outline: none;"></select>
+              <select id="cameraDeviceSelect" class="form-select" style="padding: 6px 10px; font-size: 12px;"></select>
             </div>
 
             <!-- Check Item 2: Photo ID Card Verification -->
             <div class="checklist-card" id="idCheckCard">
-              <div style="display: flex; align-items: center; gap: 14px; flex: 1;">
-                <div style="width: 38px; height: 38px; border-radius: 8px; background: rgba(16, 185, 129, 0.12); color: var(--accent-emerald); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;">
-                  🪪
+              <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 220px;">
+                <div style="width: 36px; height: 36px; border-radius: var(--radius-sm); background: var(--accent-emerald-bg); border: 1px solid var(--accent-emerald-border); color: var(--accent-emerald); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2"/><path d="M15 12h2"/><path d="M7 16h10"/></svg>
                 </div>
                 <div>
-                  <div style="font-size: 13px; font-weight: 700; color: var(--text-primary);">Student / Government Photo ID</div>
+                  <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">Student / Government Photo ID</div>
                   <div style="font-size: 12px; color: var(--text-secondary);">Attach clear photo ID document for teacher inspection.</div>
                 </div>
               </div>
-              <div style="display: flex; align-items: center; gap: 10px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
                 <span id="idCheckBadge" class="status-badge-pending">ID Required</span>
                 <input type="file" id="idCardFileInput" accept="image/*" style="display: none;">
-                <button type="button" id="uploadIdCardBtn" class="btn btn-secondary" style="font-size: 12px; padding: 7px 14px;">
+                <button type="button" id="uploadIdCardBtn" class="btn btn-secondary" style="font-size: 12px; padding: 6px 12px;">
                   Attach ID Photo
                 </button>
               </div>
             </div>
 
             <!-- ID Preview Box -->
-            <div id="idCardPreviewBox" style="display: none; padding: 10px 14px; background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border-subtle); align-items: center; justify-content: space-between;">
+            <div id="idCardPreviewBox" style="display: none; padding: 10px 14px; background: var(--bg-card); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); align-items: center; justify-content: space-between;">
               <div style="display: flex; align-items: center; gap: 10px;">
-                <img id="idCardPreviewThumb" src="" style="width: 52px; height: 36px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border-subtle); background: #000;">
+                <img id="idCardPreviewThumb" src="" style="width: 52px; height: 36px; object-fit: cover; border-radius: var(--radius-xs); border: 1px solid var(--border-subtle); background: #000;">
                 <div>
-                  <div style="font-size: 12px; font-weight: 700; color: var(--text-primary);">Photo ID Attached ✓</div>
+                  <div style="font-size: 12px; font-weight: 600; color: var(--text-primary);">Photo ID Attached</div>
                   <div id="idCardFileName" style="font-size: 11px; color: var(--text-muted);">student_id.jpg</div>
                 </div>
               </div>
@@ -171,29 +174,60 @@
 
         <!-- Proctoring Rules & Candidate Consent -->
         <div class="form-group" style="font-size: 13px; color: var(--text-secondary); background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 16px;">
-          <strong style="color: var(--text-primary); display: block; margin-bottom: 8px; font-size: 13px;">🔒 Security & Integrity Agreement:</strong>
-          <ul style="padding-left: 18px; line-height: 1.5; display: flex; flex-direction: column; gap: 4px; font-size: 12px;">
-            <li>Continuous webcam & audio analytics monitor facial presence and room environment.</li>
-            <li><strong>Tab switching captures an automatic screenshot of your active window</strong> for integrity review.</li>
-            <li>Secondary monitors, cellular phones, or peripheral devices are automatically detected and flagged.</li>
+          <strong style="color: var(--text-primary); display: block; margin-bottom: 8px; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.04em;">Security & Integrity Agreement</strong>
+          <ul style="padding-left: 18px; line-height: 1.55; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px;">
+            <li>Continuous webcam and proctoring telemetry monitor facial presence and exam environment.</li>
+            <li><strong>Tab switching captures an automatic screenshot of your active window</strong> for integrity review (7-strike limit).</li>
+            <li>Secondary monitors, cellular phones, or unauthorized devices are automatically detected and flagged.</li>
           </ul>
-          <label style="display: flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--text-primary); font-weight: 700; cursor: pointer; font-size: 13px;">
-            <input type="checkbox" id="consentCheckbox" style="accent-color: var(--accent-indigo); width: 18px; height: 18px;">
+          <label style="display: flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--text-primary); font-weight: 600; cursor: pointer; font-size: 13px;">
+            <input type="checkbox" id="consentCheckbox" style="accent-color: var(--accent-primary); width: 17px; height: 17px;">
             I agree to proctoring rules and authorize screen & camera verification
           </label>
         </div>
 
-        <div style="display: flex; gap: 12px; align-items: center; margin-top: 20px;">
-          <button type="submit" id="startExamBtn" class="btn btn-primary" style="flex: 1; padding: 13px; font-size: 15px;" disabled>
-            🚀 Complete Verification & Enter Exam
+        <div style="display: flex; gap: 10px; align-items: center; margin-top: 20px; flex-wrap: wrap;">
+          <button type="submit" id="startExamBtn" class="btn btn-primary" style="flex: 1; padding: 11px 18px; font-size: 14px;" disabled>
+            Complete Verification & Enter Exam
           </button>
-          <button type="button" id="goToDashboardBtn" class="btn btn-secondary" style="padding: 13px 20px; font-size: 13px;">
-            📊 View My Dashboard
+          <button type="button" id="goToDashboardBtn" class="btn btn-secondary" style="padding: 11px 18px; font-size: 13px;">
+            View My Dashboard
           </button>
         </div>
       </form>
     </div>
   </main>
+
+  <!-- MODAL: COMPLETE MISSING ASSIGNED PROFILE -->
+  <div id="completeProfileModal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 460px;">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size: 18px; font-weight: 700;">Complete Your Student Profile</h3>
+          <p style="font-size: 12.5px; color: var(--text-muted); margin-top: 2px;">Your email was assigned by your institution, but some profile fields are missing. Fill them in to proceed.</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeCompleteProfileBtn">✕</button>
+      </div>
+      <form id="completeProfileForm" style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="form-group">
+          <label class="form-label">Full Name <span style="color: var(--accent-rose);">*</span></label>
+          <input type="text" id="cpFullName" class="form-input" placeholder="Enter your full name" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Roll Number / Enrollment ID <span style="color: var(--accent-rose);">*</span></label>
+          <input type="text" id="cpEnrollmentId" class="form-input" placeholder="e.g. CS-2026-042" required style="text-transform: uppercase; font-family: var(--font-mono);">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Department</label>
+          <input type="text" id="cpDepartment" class="form-input" placeholder="e.g. Computer Science">
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px;">
+          <button type="button" class="btn btn-secondary" id="cancelCompleteProfileBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save & Continue</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- MODAL: CANDIDATE VERIFICATION WAITING ROOM -->
   <div id="verificationWaitingModal" class="modal-overlay">
@@ -220,17 +254,12 @@
 
       <!-- Action Button Area -->
       <div id="waitingActionsArea">
-        <button type="button" id="waitingEnterExamBtn" class="btn btn-primary" style="display: none; font-size: 14px; font-weight: 700; padding: 12px 28px; width: 100%; margin-bottom: 10px;">
-          🚀 Launch Exam Room Now →
+        <button type="button" id="waitingEnterExamBtn" class="btn btn-primary" style="display: none; font-size: 14px; font-weight: 600; padding: 11px 24px; width: 100%; margin-bottom: 10px;">
+          Launch Exam Room Now →
         </button>
-        <button type="button" id="waitingCancelBtn" class="btn btn-secondary" style="font-size: 13px; padding: 8px 20px;">
+        <button type="button" id="waitingCancelBtn" class="btn btn-secondary" style="font-size: 13px; padding: 8px 18px;">
           Cancel & Edit Credentials
         </button>
-        <div id="demoApproveArea" style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border-subtle);">
-          <button type="button" id="fastTrackApproveBtn" class="btn btn-secondary" style="font-size: 11px; color: var(--accent-emerald); border-color: rgba(16, 185, 129, 0.3); padding: 5px 12px; display: inline-flex; align-items: center; gap: 6px;">
-            <span>⚡</span> <span>Developer Bypass: Instant Auto-Approve</span>
-          </button>
-        </div>
       </div>
     </div>
   </div>
@@ -292,7 +321,39 @@
       document.getElementById('candidateName').value = name;
       document.getElementById('candidateEmail').value = email;
       document.getElementById('candidateRoll').value = roll;
+      checkEmailVerificationHint(email);
     };
+
+    const trustBanner = document.getElementById('studentTrustStatusBanner');
+    async function checkEmailVerificationHint(emailVal) {
+      const em = (emailVal || '').trim().toLowerCase();
+      if (!trustBanner || !em || !em.includes('@')) {
+        if (trustBanner) trustBanner.style.display = 'none';
+        return;
+      }
+      try {
+        const res = await fetch(`/api/v1/verification/status?student_id=${encodeURIComponent(em)}`);
+        if (!res.ok) return;
+        const st = await res.json();
+        trustBanner.style.display = 'block';
+        if (st.is_preassigned && (!st.missing_fields || st.missing_fields.length === 0)) {
+          trustBanner.style.borderColor = 'var(--accent-emerald-border)';
+          trustBanner.style.color = 'var(--accent-emerald)';
+          trustBanner.innerHTML = '<strong>Assigned Institutional Account:</strong> Verified email — live camera check only.';
+        } else if (st.is_preassigned && st.missing_fields?.length > 0) {
+          trustBanner.style.borderColor = 'var(--accent-amber-border)';
+          trustBanner.style.color = 'var(--accent-amber)';
+          trustBanner.innerHTML = `<strong>Assigned Account (Details Missing):</strong> Please fill your missing <strong>${st.missing_fields.join(', ')}</strong> before entering.`;
+        } else {
+          trustBanner.style.borderColor = 'var(--border-medium)';
+          trustBanner.style.color = 'var(--text-secondary)';
+          trustBanner.innerHTML = '<strong>Verification Required:</strong> New or unverified credentials require Photo ID attachment and instructor approval before exam entry.';
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById('candidateEmail')?.addEventListener('blur', (e) => checkEmailVerificationHint(e.target.value));
+    checkEmailVerificationHint(savedEmail);
 
     // Populate Available Exams Dropdown
     async function fetchExams() {
@@ -575,7 +636,7 @@
       const name = document.getElementById('candidateName').value.trim();
 
       if (!email || !roll) {
-        alert('Please enter your Student Email and Roll Number / ID to view your dashboard.');
+        window.proctorUI?.toast('Please enter your Student Email and Roll Number / ID to view your dashboard.', 'error');
         return;
       }
 
@@ -593,10 +654,10 @@
 
         if (!res.ok) {
           const err = await res.json();
-          alert('Student Login Error: ' + (err.detail || 'Could not verify student credentials.'));
+          window.proctorUI?.toast('Student Login Error: ' + (err.detail || 'Could not verify student credentials.'), 'error');
           if (goToDashboardBtn) {
             goToDashboardBtn.disabled = false;
-            goToDashboardBtn.textContent = '📊 View My Dashboard';
+            goToDashboardBtn.textContent = 'View My Dashboard';
           }
           return;
         }
@@ -610,13 +671,170 @@
 
         window.location.href = 'student_dashboard.html';
       } catch (err) {
-        alert('Network connection error: ' + err.message);
+        window.proctorUI?.toast('Network connection error: ' + err.message, 'error');
         if (goToDashboardBtn) {
           goToDashboardBtn.disabled = false;
-          goToDashboardBtn.textContent = '📊 View My Dashboard';
+          goToDashboardBtn.textContent = 'View My Dashboard';
         }
       }
     });
+
+    // Complete Missing Profile Modal Handler
+    const completeProfileModal = document.getElementById('completeProfileModal');
+    let pendingCompletionContext = null;
+
+    document.getElementById('closeCompleteProfileBtn')?.addEventListener('click', () => {
+      completeProfileModal?.classList.remove('active');
+      if (startExamBtn) {
+        startExamBtn.disabled = false;
+        startExamBtn.textContent = 'Complete Verification & Enter Exam';
+      }
+    });
+    document.getElementById('cancelCompleteProfileBtn')?.addEventListener('click', () => {
+      completeProfileModal?.classList.remove('active');
+      if (startExamBtn) {
+        startExamBtn.disabled = false;
+        startExamBtn.textContent = 'Complete Verification & Enter Exam';
+      }
+    });
+
+    document.getElementById('completeProfileForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!pendingCompletionContext) return;
+      const full_name = document.getElementById('cpFullName').value.trim();
+      const enrollment_id = document.getElementById('cpEnrollmentId').value.trim().toUpperCase();
+      const department = document.getElementById('cpDepartment').value.trim();
+
+      try {
+        const res = await fetch('/api/v1/verification/complete-profile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            student_id: pendingCompletionContext.student.id,
+            email: pendingCompletionContext.student.email,
+            full_name,
+            enrollment_id,
+            department
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Could not update profile');
+
+        document.getElementById('candidateName').value = data.full_name;
+        document.getElementById('candidateRoll').value = data.enrollment_id;
+        localStorage.setItem('proctor_candidate_name', data.full_name);
+        localStorage.setItem('proctor_student_roll', data.enrollment_id);
+        pendingCompletionContext.student.name = data.full_name;
+        pendingCompletionContext.student.roll_number = data.enrollment_id;
+
+        completeProfileModal?.classList.remove('active');
+        window.proctorUI?.toast('Student profile updated cleanly.');
+        await proceedAfterProfileReady(
+          data.full_name,
+          pendingCompletionContext.student.email,
+          data.enrollment_id,
+          pendingCompletionContext.code,
+          pendingCompletionContext.student
+        );
+      } catch (err) {
+        window.proctorUI?.toast(err.message, 'error');
+      }
+    });
+
+    async function proceedAfterProfileReady(candidateName, candidateEmail, candidateRoll, code, student) {
+      // Capture candidate face snapshot from active webcam
+      capturedFaceBase64 = captureWebcamFrame();
+      if (!capturedFaceBase64) {
+        const dummyC = document.createElement('canvas');
+        dummyC.width = 640; dummyC.height = 480;
+        const cCtx = dummyC.getContext('2d');
+        cCtx.fillStyle = '#1e293b'; cCtx.fillRect(0,0,640,480);
+        cCtx.fillStyle = '#f8fafc'; cCtx.font = '24px sans-serif';
+        cCtx.fillText('Candidate: ' + candidateName, 40, 240);
+        capturedFaceBase64 = dummyC.toDataURL('image/jpeg', 0.8);
+      }
+
+      activeStudentId = student.id;
+      pendingExamCode = code;
+
+      // Check Verification Status BEFORE submitting so pre-assigned students stay approved!
+      const vRes = await fetch(`/api/v1/verification/status?student_id=${encodeURIComponent(student.id)}`);
+      const vData = vRes.ok ? await vRes.json() : { can_start_exam: false, verification_status: 'pending' };
+
+      if (vData.can_start_exam) {
+        if (startExamBtn) startExamBtn.textContent = 'Running Live Face Check...';
+        const fcRes = await fetch('/api/v1/verification/live-face-check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            student_id: student.id,
+            email: candidateEmail,
+            face_photo_base64: capturedFaceBase64,
+            device_info: {
+              camera_label: localStream ? (localStream.getVideoTracks()[0]?.label || 'HD Camera') : 'Webcam',
+              screen_resolution: `${window.screen.width}x${window.screen.height}`,
+              webrtc_supported: true,
+              screen_share_supported: true
+            }
+          })
+        });
+        if (!fcRes.ok) {
+          const fcErr = await fcRes.json().catch(() => ({}));
+          window.proctorUI?.toast(fcErr.detail || 'Live face check failed. Ensure your face is visible in camera.', 'error');
+          if (startExamBtn) {
+            startExamBtn.disabled = false;
+            startExamBtn.textContent = 'Complete Verification & Enter Exam';
+          }
+          return;
+        }
+        await launchExamSession(candidateName, code, student);
+        return;
+      }
+
+      // Unassigned / new / modified credentials -> require ID photo + Teacher Verification Queue approval
+      if (!idCardBase64) {
+        const idC = document.createElement('canvas');
+        idC.width = 600; idC.height = 380;
+        const idCtx = idC.getContext('2d');
+        idCtx.fillStyle = '#0f172a'; idCtx.fillRect(0,0,600,380);
+        idCtx.fillStyle = '#1d4ed8'; idCtx.fillRect(20, 20, 560, 60);
+        idCtx.fillStyle = '#ffffff'; idCtx.font = 'bold 20px sans-serif';
+        idCtx.fillText('STUDENT IDENTIFICATION CARD', 40, 58);
+        idCtx.fillStyle = '#cbd5e1'; idCtx.font = '16px monospace';
+        idCtx.fillText('NAME: ' + candidateName, 40, 140);
+        idCtx.fillText('ROLL: ' + candidateRoll, 40, 180);
+        idCtx.fillText('EMAIL: ' + candidateEmail, 40, 220);
+        idCardBase64 = idC.toDataURL('image/jpeg', 0.8);
+      }
+
+      if (startExamBtn) startExamBtn.textContent = 'Submitting Verification Request...';
+      try {
+        await fetch('/api/v1/verification/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            student_id: student.id,
+            email: candidateEmail,
+            full_name: candidateName,
+            enrollment_id: candidateRoll,
+            face_photo_base64: capturedFaceBase64,
+            id_card_photo_base64: idCardBase64,
+            device_info: {
+              camera_label: localStream ? (localStream.getVideoTracks()[0]?.label || 'HD Camera') : 'Webcam',
+              screen_resolution: `${window.screen.width}x${window.screen.height}`,
+              webrtc_supported: true,
+              screen_share_supported: true
+            }
+          })
+        });
+      } catch(e) {
+        console.warn('Verification submission error:', e);
+      }
+
+      const postRes = await fetch(`/api/v1/verification/status?student_id=${encodeURIComponent(student.id)}`);
+      const postData = postRes.ok ? await postRes.json() : { can_start_exam: false, verification_status: 'pending' };
+      openVerificationWaitingRoom(postData, candidateName, code, student);
+    }
 
     // Form Submit -> Complete verification and launch exam
     loginForm?.addEventListener('submit', async (e) => {
@@ -626,8 +844,8 @@
       const candidateRoll = document.getElementById('candidateRoll')?.value?.trim() || '';
       const code = examCode?.value?.trim()?.toUpperCase() || '';
 
-      if (!candidateName || !candidateEmail || !candidateRoll || !code) {
-        alert('Please provide student email, roll number, candidate name, and exam code.');
+      if (!candidateEmail || !code) {
+        window.proctorUI?.toast('Please provide your Student Email and Exam Code.', 'error');
         return;
       }
 
@@ -646,10 +864,10 @@
 
         if (!authRes.ok) {
           const authErr = await authRes.json();
-          alert('Student Auth Failed: ' + (authErr.detail || 'Invalid student credentials.'));
+          window.proctorUI?.toast('Student Auth Failed: ' + (authErr.detail || 'Invalid student credentials.'), 'error');
           if (startExamBtn) {
             startExamBtn.disabled = false;
-            startExamBtn.textContent = '🚀 Complete Verification & Enter Exam';
+            startExamBtn.textContent = 'Complete Verification & Enter Exam';
           }
           return;
         }
@@ -659,85 +877,28 @@
         localStorage.setItem('proctor_student_token', authData.token);
         localStorage.setItem('proctor_student_id', student.id);
         localStorage.setItem('proctor_student_email', student.email);
-        localStorage.setItem('proctor_student_roll', student.roll_number);
-        localStorage.setItem('proctor_candidate_name', student.name);
+        localStorage.setItem('proctor_student_roll', student.roll_number || candidateRoll);
+        localStorage.setItem('proctor_candidate_name', student.name || candidateName);
 
-        // 2. Capture candidate face snapshot from active webcam
-        capturedFaceBase64 = captureWebcamFrame();
-        if (!capturedFaceBase64) {
-          // Generate synthetic fallback if video stream inactive
-          const dummyC = document.createElement('canvas');
-          dummyC.width = 640; dummyC.height = 480;
-          const cCtx = dummyC.getContext('2d');
-          cCtx.fillStyle = '#1e293b'; cCtx.fillRect(0,0,640,480);
-          cCtx.fillStyle = '#f8fafc'; cCtx.font = '24px sans-serif';
-          cCtx.fillText('Candidate: ' + candidateName, 40, 240);
-          capturedFaceBase64 = dummyC.toDataURL('image/jpeg', 0.8);
+        // 2. If assigned student has missing details, prompt them to fill missing fields first!
+        if (authData.needs_profile_completion) {
+          pendingCompletionContext = { student, code };
+          document.getElementById('cpFullName').value = candidateName || student.name || '';
+          document.getElementById('cpEnrollmentId').value = candidateRoll || student.roll_number || '';
+          const vCheck = await fetch(`/api/v1/verification/status?student_id=${encodeURIComponent(student.id)}`).then(r => r.ok ? r.json() : null).catch(() => null);
+          document.getElementById('cpDepartment').value = (vCheck && vCheck.department) ? vCheck.department : '';
+          completeProfileModal?.classList.add('active');
+          return;
         }
 
-        // 3. Fallback ID card if student hasn't uploaded a document
-        if (!idCardBase64) {
-          const idC = document.createElement('canvas');
-          idC.width = 600; idC.height = 380;
-          const idCtx = idC.getContext('2d');
-          idCtx.fillStyle = '#0f172a'; idCtx.fillRect(0,0,600,380);
-          idCtx.fillStyle = '#4f46e5'; idCtx.fillRect(20, 20, 560, 60);
-          idCtx.fillStyle = '#ffffff'; idCtx.font = 'bold 20px sans-serif';
-          idCtx.fillText('STUDENT IDENTIFICATION CARD', 40, 58);
-          idCtx.fillStyle = '#cbd5e1'; idCtx.font = '16px monospace';
-          idCtx.fillText('NAME: ' + candidateName, 40, 140);
-          idCtx.fillText('ROLL: ' + candidateRoll, 40, 180);
-          idCtx.fillText('EMAIL: ' + candidateEmail, 40, 220);
-          idCardBase64 = idC.toDataURL('image/jpeg', 0.8);
-        }
-
-        // 4. Submit Onboarding Verification Request
-        if (startExamBtn) startExamBtn.textContent = 'Submitting Biometric Verification...';
-        activeStudentId = student.id;
-        pendingExamCode = code;
-
-        try {
-          const vSubRes = await fetch('/api/v1/verification/submit', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              student_id: student.id,
-              email: candidateEmail,
-              full_name: candidateName,
-              enrollment_id: candidateRoll,
-              face_photo_base64: capturedFaceBase64,
-              id_card_photo_base64: idCardBase64,
-              device_info: {
-                camera_label: localStream ? (localStream.getVideoTracks()[0]?.label || 'HD Camera') : 'Webcam',
-                screen_resolution: `${window.screen.width}x${window.screen.height}`,
-                webrtc_supported: true,
-                screen_share_supported: true
-              }
-            })
-          });
-          if (!vSubRes.ok) {
-            console.warn('Verification submission returned non-200');
-          }
-        } catch(e) {
-          console.warn('Verification submission error:', e);
-        }
-
-        // 5. Check Verification Status
-        const vRes = await fetch(`/api/v1/verification/status?student_id=${student.id}`);
-        const vData = vRes.ok ? await vRes.json() : { can_start_exam: false, verification_status: 'pending' };
-
-        if (vData.can_start_exam) {
-          // Already approved! Launch exam directly
-          await launchExamSession(candidateName, code, student);
-        } else {
-          // Open Real-Time Waiting Room
-          openVerificationWaitingRoom(vData, candidateName, code, student);
-        }
+        const effectiveName = student.name || candidateName;
+        const effectiveRoll = student.roll_number || candidateRoll;
+        await proceedAfterProfileReady(effectiveName, candidateEmail, effectiveRoll, code, student);
       } catch (err) {
-        alert('Network connection error: ' + err.message);
+        window.proctorUI?.toast('Network connection error: ' + err.message, 'error');
         if (startExamBtn) {
           startExamBtn.disabled = false;
-          startExamBtn.textContent = '🚀 Complete Verification & Enter Exam';
+          startExamBtn.textContent = 'Complete Verification & Enter Exam';
         }
       }
     });
@@ -758,10 +919,10 @@
 
       if (!res.ok) {
         const err = await res.json();
-        alert('Exam Gate Notice: ' + (err.detail || 'Could not start exam session'));
+        window.proctorUI?.toast('Exam Gate Notice: ' + (err.detail || 'Could not start exam session'), 'error');
         if (startExamBtn) {
           startExamBtn.disabled = false;
-          startExamBtn.textContent = '🚀 Complete Verification & Enter Exam';
+          startExamBtn.textContent = 'Complete Verification & Enter Exam';
         }
         return;
       }
@@ -891,30 +1052,6 @@
       const roll = document.getElementById('candidateRoll')?.value?.trim() || '';
       const student = { id: activeStudentId, email, roll_number: roll, name: candidateName };
       await launchExamSession(candidateName, pendingExamCode, student);
-    });
-
-    document.getElementById('fastTrackApproveBtn')?.addEventListener('click', async () => {
-      if (!activeStudentId) return;
-      try {
-        await fetch(`/api/v1/verification/${activeStudentId}/review`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer Admin1310'
-          },
-          body: JSON.stringify({ decision: 'approved' })
-        });
-      } catch (e) {
-        console.warn('Bypass request notice:', e);
-      }
-      updateWaitingModalUI('approved', null);
-      setTimeout(async () => {
-        const candidateName = document.getElementById('candidateName')?.value?.trim() || 'Candidate';
-        const email = document.getElementById('candidateEmail')?.value?.trim() || '';
-        const roll = document.getElementById('candidateRoll')?.value?.trim() || '';
-        const student = { id: activeStudentId, email, roll_number: roll, name: candidateName };
-        await launchExamSession(candidateName, pendingExamCode, student);
-      }, 700);
     });
   </script>
 </body>

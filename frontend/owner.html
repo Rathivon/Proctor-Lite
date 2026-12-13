@@ -1,574 +1,777 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-console="owner">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ProctorLite - Platform Owner & White-Label Control</title>
+  <title>ProctorLite - Platform Owner Control Center</title>
   <link rel="stylesheet" href="style.css">
   <script src="theme.js"></script>
   <style>
-    /* Specialized Owner Panel Glassmorphism Enhancements */
-    .owner-wrapper {
-      min-height: 100vh;
-      background: var(--bg-primary);
-      color: var(--text-primary);
-      display: flex;
-      flex-direction: column;
-    }
-    .owner-navbar {
-      height: 72px;
-      background: var(--sidebar-bg);
-      border-bottom: 1px solid var(--sidebar-border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 32px;
-      position: sticky;
-      top: 0;
-      z-index: 50;
-    }
-    .owner-brand {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      text-decoration: none;
-    }
-    .owner-logo-box {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #4f46e5, #7c3aed);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
-    }
-    .owner-nav-title {
-      font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 18px;
-      color: #fff;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .owner-pill {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      padding: 2px 8px;
-      border-radius: 9999px;
-      background: rgba(124, 58, 237, 0.2);
-      color: #a78bfa;
-      border: 1px solid rgba(124, 58, 237, 0.4);
-    }
-    .owner-nav-actions {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-    .owner-content {
-      flex: 1;
-      max-width: 1400px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 32px 24px;
-    }
-    .owner-tabs-bar {
-      display: flex;
-      gap: 12px;
-      border-bottom: 1px solid var(--border-subtle);
-      margin-bottom: 28px;
-    }
-    .owner-tab-btn {
-      padding: 12px 20px;
-      font-weight: 600;
-      font-size: 14px;
-      color: var(--text-muted);
-      background: transparent;
-      border: none;
-      border-bottom: 2px solid transparent;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      transition: var(--transition-fast);
-    }
-    .owner-tab-btn:hover {
-      color: var(--text-primary);
-    }
-    .owner-tab-btn.active {
-      color: var(--accent-indigo);
-      border-bottom-color: var(--accent-indigo);
-    }
-    .owner-stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 20px;
-      margin-bottom: 32px;
-    }
-    .owner-stat-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 24px;
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      box-shadow: var(--shadow-sm);
-    }
-    .owner-stat-icon {
-      width: 52px;
-      height: 52px;
-      border-radius: var(--radius-sm);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .owner-stat-val {
-      font-size: 26px;
-      font-weight: 800;
-      font-family: var(--font-display);
-      line-height: 1.1;
-    }
-    .owner-stat-lbl {
-      font-size: 13px;
-      color: var(--text-muted);
-      margin-top: 4px;
-    }
-    .owner-panel-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 28px;
-      box-shadow: var(--shadow-sm);
-      margin-bottom: 32px;
-    }
-    .owner-card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 24px;
-    }
-    .owner-card-title {
-      font-size: 18px;
-      font-weight: 700;
-      font-family: var(--font-display);
-    }
     .customizer-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 32px;
+      gap: 24px;
     }
-    @media (max-width: 900px) {
-      .customizer-grid {
-        grid-template-columns: 1fr;
-      }
+    @media (max-width: 960px) {
+      .customizer-grid { grid-template-columns: 1fr; }
     }
     .preset-swatches {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       margin-top: 10px;
     }
     .swatch-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-sm);
       border: 2px solid transparent;
       cursor: pointer;
-      transition: transform 0.2s;
+      transition: var(--transition-fast);
     }
-    .swatch-btn:hover {
-      transform: scale(1.15);
-    }
+    .swatch-btn:hover { transform: translateY(-1px); }
     .swatch-btn.selected {
       border-color: #fff;
-      box-shadow: 0 0 0 2px var(--accent-indigo);
+      box-shadow: 0 0 0 2px var(--accent-primary);
     }
     .preview-canvas {
-      background: #0b0f19;
+      background: #0b111e;
       border: 1px solid #1e293b;
-      border-radius: 16px;
-      padding: 24px;
+      border-radius: var(--radius-md);
+      padding: 22px;
       color: #fff;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-lg);
     }
-    .table-container {
-      overflow-x: auto;
-    }
-    .owner-table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: left;
-    }
-    .owner-table th {
-      background: var(--bg-secondary);
-      padding: 12px 16px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
+    .status-pill-active {
+      background: var(--accent-emerald-bg);
+      color: var(--accent-emerald);
+      border: 1px solid var(--accent-emerald-border);
+      padding: 3px 8px;
+      border-radius: var(--radius-xs);
+      font-size: 11px;
+      font-weight: 600;
       text-transform: uppercase;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-    .owner-table td {
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border-subtle);
-      font-size: 14px;
-    }
-    .status-badge {
+      letter-spacing: 0.03em;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 9999px;
-      font-size: 12px;
+      gap: 5px;
+    }
+    .status-pill-suspended {
+      background: var(--accent-rose-bg);
+      color: var(--accent-rose);
+      border: 1px solid var(--accent-rose-border);
+      padding: 3px 8px;
+      border-radius: var(--radius-xs);
+      font-size: 11px;
       font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
-    .status-active {
-      background: rgba(16, 185, 129, 0.15);
-      color: #10b981;
-      border: 1px solid rgba(16, 185, 129, 0.3);
+    .role-chip {
+      padding: 3px 8px;
+      border-radius: var(--radius-xs);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
-    .status-suspended {
-      background: rgba(239, 68, 68, 0.15);
-      color: #ef4444;
-      border: 1px solid rgba(239, 68, 68, 0.3);
-    }
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      backdrop-filter: blur(4px);
+    .role-super_admin { background: var(--accent-primary-tint); color: var(--accent-primary-text); border: 1px solid var(--accent-primary-border); }
+    .role-teacher { background: var(--accent-cyan-tint); color: var(--accent-cyan); border: 1px solid var(--border-medium); }
+    .role-student { background: var(--accent-emerald-bg); color: var(--accent-emerald); border: 1px solid var(--accent-emerald-border); }
+    .creds-secret-box {
+      background: var(--bg-secondary);
+      border: 1px dashed var(--accent-primary);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
       display: flex;
       align-items: center;
-      justify-content: center;
-      z-index: 100;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 14px 0;
     }
-    .modal-backdrop.show {
-      opacity: 1;
-      pointer-events: auto;
+    .creds-secret-val {
+      font-family: var(--font-mono);
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--accent-primary-text);
+      user-select: all;
     }
-    .modal-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-medium);
-      border-radius: var(--radius-lg);
-      max-width: 540px;
-      width: 90%;
-      padding: 28px;
-      box-shadow: var(--shadow-xl);
+    .owner-avatar-crest {
+      background: var(--sidebar-bg);
+      color: var(--sidebar-accent);
+      border: 1px solid var(--sidebar-accent);
     }
   </style>
 </head>
-<body class="owner-wrapper">
-  <!-- Top Navigation Bar -->
-  <header class="owner-navbar">
-    <a href="owner.html" class="owner-brand">
-      <div class="owner-logo-box">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-          <path d="m9 12 2 2 4-4"/>
-        </svg>
-      </div>
+<body>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+  <div class="global-search-backdrop" id="globalSearchBackdrop"></div>
+  <div class="admin-layout-wrapper">
+    <!-- LEFT SIDEBAR -->
+    <aside class="admin-sidebar">
       <div>
-        <div class="owner-nav-title">ProctorLite <span class="owner-pill">Platform Owner</span></div>
+        <a href="owner.html" class="sidebar-brand">
+          <div class="sidebar-brand-icon" style="background: var(--sidebar-card-bg); color: var(--sidebar-accent); border: 1px solid var(--sidebar-accent);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <div>
+            <div class="sidebar-brand-text">ProctorLite</div>
+            <div class="sidebar-brand-sub">Platform Owner Console</div>
+          </div>
+        </a>
+
+        <nav class="sidebar-nav">
+          <a class="nav-item active" data-view="institutions" id="navInstitutions">
+            <span class="nav-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/><path d="M9 8h1m4 0h1M9 12h1m4 0h1M9 16h1m4 0h1"/></svg>
+            </span>
+            <span>Institutions</span>
+            <span class="nav-badge-pill" id="sidebarTenantsBadge" style="background: var(--sidebar-badge-bg); color: var(--sidebar-badge-color); border: 1px solid var(--sidebar-badge-border);">0</span>
+          </a>
+
+          <a class="nav-item" data-view="hierarchy" id="navHierarchy">
+            <span class="nav-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
+            <span>Hierarchy & Users</span>
+          </a>
+
+          <a class="nav-item" data-view="customizer" id="navCustomizer">
+            <span class="nav-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+            </span>
+            <span>White-Label Studio</span>
+          </a>
+
+          <a class="nav-item" data-view="auditLogs" id="navAuditLogs">
+            <span class="nav-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </span>
+            <span>Global Audit Logs</span>
+          </a>
+
+          <a class="nav-item" data-view="telemetry" id="navTelemetry">
+            <span class="nav-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </span>
+            <span>Platform Telemetry</span>
+          </a>
+        </nav>
+
+        <div style="padding: 12px 0 0; border-top: 1px solid var(--sidebar-border); margin-top: 14px; display: flex; flex-direction: column; gap: 4px;">
+          <a href="admin.html" class="nav-item" style="font-size: 13px;">
+            <span class="nav-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            </span>
+            <span>Campus Admin Center</span>
+          </a>
+          <a href="index.html" class="nav-item" style="font-size: 13px;">
+            <span class="nav-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            </span>
+            <span>Student Portal</span>
+          </a>
+        </div>
       </div>
-    </a>
 
-    <div class="owner-nav-actions">
-      <a href="admin.html" class="btn btn-secondary" style="font-size: 13px;">
-        <span>Campus Admin →</span>
-      </a>
-      <a href="/" class="btn btn-secondary" style="font-size: 13px;">
-        <span>Student Portal →</span>
-      </a>
-      <button class="theme-toggle-btn btn btn-secondary" style="font-size: 13px;" id="themeToggleBtn">
-        <span>☀️ Theme</span>
-      </button>
-    </div>
-  </header>
-
-  <main class="owner-content">
-    <!-- Header Title Banner -->
-    <div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;">
       <div>
-        <h1 style="font-family: var(--font-display); font-size: 26px; font-weight: 800; margin-bottom: 6px;">Multi-Tenant & White-Label Management</h1>
-        <p style="color: var(--text-muted); font-size: 14px;">Configure university client instances, license seat limits, feature toggles, and dynamic CSS branding.</p>
-      </div>
-      <button class="btn btn-primary" id="openRegisterTenantBtn" style="padding: 10px 20px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
-        <span>+ Register New Institution</span>
-      </button>
-    </div>
-
-    <!-- Navigation Tabs -->
-    <div class="owner-tabs-bar">
-      <button class="owner-tab-btn active" id="tabTenants">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M9 8h1"/><path d="M9 12h1"/><path d="M9 16h1"/><path d="M14 8h1"/><path d="M14 12h1"/><path d="M14 16h1"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/></svg>
-        <span>Institutions & Licenses</span>
-      </button>
-      <button class="owner-tab-btn" id="tabCustomizer">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-        <span>White-Label Theme Customizer</span>
-      </button>
-      <button class="owner-tab-btn" id="tabTelemetry">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-        <span>Platform Telemetry & AI Latency</span>
-      </button>
-    </div>
-
-    <!-- Platform Stats Cards -->
-    <div class="owner-stats-grid">
-      <div class="owner-stat-card">
-        <div class="owner-stat-icon" style="background: rgba(79, 70, 229, 0.15); color: #6366f1;">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/></svg>
-        </div>
-        <div>
-          <div class="owner-stat-val" id="statInstitutionsCount">1</div>
-          <div class="owner-stat-lbl">Active Institutions</div>
-        </div>
-      </div>
-
-      <div class="owner-stat-card">
-        <div class="owner-stat-icon" style="background: rgba(16, 185, 129, 0.15); color: #10b981;">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        </div>
-        <div>
-          <div class="owner-stat-val" id="statTotalSeats">1,000</div>
-          <div class="owner-stat-lbl">Allocated Student Seats</div>
-        </div>
-      </div>
-
-      <div class="owner-stat-card">
-        <div class="owner-stat-icon" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b;">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-        </div>
-        <div>
-          <div class="owner-stat-val" id="statExamsCount">4</div>
-          <div class="owner-stat-lbl">Conducted Assessments</div>
-        </div>
-      </div>
-
-      <div class="owner-stat-card">
-        <div class="owner-stat-icon" style="background: rgba(6, 182, 212, 0.15); color: #06b6d4;">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
-        </div>
-        <div>
-          <div class="owner-stat-val">3.7 ms</div>
-          <div class="owner-stat-lbl">MediaPipe Face Latency</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- VIEW 1: Institutions Directory -->
-    <div id="viewTenantsSection" class="owner-panel-card">
-      <div class="owner-card-head">
-        <div>
-          <div class="owner-card-title">Registered University Tenants</div>
-          <p style="color: var(--text-muted); font-size: 13px; margin-top: 4px;">Each institution operates with segregated database row-level security and custom branding.</p>
-        </div>
-        <input type="text" id="tenantSearchInput" placeholder="Filter institutions..." style="padding: 8px 14px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 13px; width: 240px;">
-      </div>
-
-      <div class="table-container">
-        <table class="owner-table">
-          <thead>
-            <tr>
-              <th>Institution</th>
-              <th>Slug / Subdomain</th>
-              <th>Seat Quota</th>
-              <th>Features</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="tenantsTableBody">
-            <!-- Dynamically populated -->
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- VIEW 2: Interactive White-Label Customizer -->
-    <div id="viewCustomizerSection" class="owner-panel-card" style="display: none;">
-      <div class="owner-card-head">
-        <div>
-          <div class="owner-card-title">White-Label Branding Studio</div>
-          <p style="color: var(--text-muted); font-size: 13px; margin-top: 4px;">Customize typography, logos, and accent palettes. Changes deploy to student exam screens in real time.</p>
-        </div>
-        <button class="btn btn-primary" id="saveBrandingBtn" style="padding: 10px 22px; font-weight: 600;">
-          <span>Deploy Branding to Production</span>
-        </button>
-      </div>
-
-      <div class="customizer-grid">
-        <!-- Controls Column -->
-        <div>
-          <div style="margin-bottom: 20px;">
-            <label style="display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px;">Select Institution Client</label>
-            <select id="customizerTenantSelect" style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px;">
-              <!-- Populated via JS -->
-            </select>
+        <div class="sidebar-ai-card">
+          <div class="sidebar-ai-badge">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            Owner Governance
           </div>
+          <div class="sidebar-ai-title">Global Multi-Tenant Root</div>
+          <div class="sidebar-ai-sub">Approve institutions, manage role hierarchy, and audit security.</div>
+        </div>
+        <div class="sidebar-footer">
+          ProctorLite v3.0.0<br>
+          Global Governance Console
+        </div>
+      </div>
+    </aside>
 
-          <div style="margin-bottom: 20px;">
-            <label style="display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px;">Institution Display Title</label>
-            <input type="text" id="brandingNameInput" value="Global University of Technology" style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px;">
-          </div>
-
-          <div style="margin-bottom: 20px;">
-            <label style="display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px;">Tagline / Subheading</label>
-            <input type="text" id="brandingTaglineInput" value="Secure AI-Proctored Academic Examinations" style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px;">
-          </div>
-
-          <div style="margin-bottom: 20px;">
-            <label style="display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px;">Primary Brand Accent Color</label>
-            <div style="display: flex; align-items: center; gap: 12px;">
-              <input type="color" id="brandingColorPicker" value="#4f46e5" style="width: 44px; height: 44px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
-              <input type="text" id="brandingColorHex" value="#4f46e5" style="width: 120px; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono); font-size: 14px;">
+    <!-- MAIN WORKSPACE -->
+    <div class="admin-main-container">
+      <!-- TOPBAR -->
+      <header class="admin-topbar">
+        <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
+          <button type="button" class="mobile-nav-toggle" id="mobileSidebarToggleBtn" aria-label="Toggle Navigation">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="global-search-wrapper">
+            <div class="search-box-container">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-muted); flex-shrink: 0;">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="search" id="globalSearchInput" name="owner_global_search" autocomplete="new-password" class="search-box-input" placeholder="Global search across institutions, users, audit logs...">
+              <span class="search-shortcut-pill">Ctrl K</span>
             </div>
-            
-            <!-- Quick Color Preset Swatches -->
-            <div class="preset-swatches">
-              <button class="swatch-btn selected" style="background: #4f46e5;" title="Royal Indigo" data-color="#4f46e5"></button>
-              <button class="swatch-btn" style="background: #a51c30;" title="Harvard Crimson" data-color="#a51c30"></button>
-              <button class="swatch-btn" style="background: #002147;" title="Oxford Navy" data-color="#002147"></button>
-              <button class="swatch-btn" style="background: #06b6d4;" title="MIT Cyan" data-color="#06b6d4"></button>
-              <button class="swatch-btn" style="background: #10b981;" title="Emerald Tech" data-color="#10b981"></button>
-              <button class="swatch-btn" style="background: #f59e0b;" title="Amber Gold" data-color="#f59e0b"></button>
-              <button class="swatch-btn" style="background: #7c3aed;" title="Deep Purple" data-color="#7c3aed"></button>
+            <div class="global-search-panel" id="ownerGlobalSearchPanel"></div>
+          </div>
+        </div>
+
+        <div class="topbar-right-controls">
+          <div class="live-indicator-pill" id="ownerRefreshBtn" title="Refresh all platform data">
+            <span class="pulse-dot"></span>
+            <span id="healthStatusText">System Healthy</span>
+          </div>
+
+          <button type="button" class="theme-toggle-btn" id="themeToggleBtn" title="Toggle Theme">
+            <span>Dark</span>
+          </button>
+
+          <div class="profile-menu-wrapper">
+            <div class="admin-profile-pill" id="ownerProfileBtn" title="Account menu">
+              <div class="admin-avatar owner-avatar-crest" id="ownerAvatarInitial">O</div>
+              <div class="admin-info">
+                <div class="admin-name" id="ownerDisplayName">Platform Owner</div>
+                <div class="admin-role">Global Root</div>
+              </div>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-muted);">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </div>
+            <div class="profile-dropdown-menu" id="ownerProfileMenu">
+              <div class="profile-dropdown-header">
+                <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);" id="ownerMenuName">Platform Owner</div>
+                <div style="font-size: 12px; color: var(--text-muted);" id="ownerMenuEmail">owner@proctorlite.com</div>
+              </div>
+              <button type="button" class="profile-dropdown-item" id="openOwnerProfileModalBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>My Account & Password</span>
+              </button>
+              <button type="button" class="profile-dropdown-item danger" id="ownerSignOutBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="admin-content-body">
+        <!-- 1. INSTITUTIONS VIEW -->
+        <section id="viewInstitutions" class="admin-view-panel active">
+          <div class="welcome-hero-banner">
+            <div class="welcome-hero-text">
+              <h1>Multi-Tenant Governance & Institutions</h1>
+              <p>Approve university clients, inspect seat quotas, manage role hierarchies, and enforce global security.</p>
+            </div>
+            <div class="hero-actions">
+              <button class="btn btn-secondary" id="heroProvisionUserBtn">+ Provision Account</button>
+              <button class="btn btn-primary" id="openRegisterTenantBtn">+ Register Institution</button>
             </div>
           </div>
 
-          <div style="margin-bottom: 20px;">
-            <label style="display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px;">Custom Logo Icon / URL</label>
-            <input type="text" id="brandingLogoInput" placeholder="https://university.edu/logo.png (or leave blank for SVG crest)" style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px;">
-          </div>
-        </div>
-
-        <!-- Live Preview Column -->
-        <div>
-          <label style="display: block; font-weight: 700; font-size: 14px; margin-bottom: 12px; color: var(--text-muted); text-transform: uppercase;">
-            Live Client Portal Preview (Instantaneous)
-          </label>
-          
-          <div class="preview-canvas" id="livePreviewContainer">
-            <!-- Simulated Student Header -->
-            <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 16px; margin-bottom: 20px;">
-              <div style="display: flex; align-items: center; gap: 12px;">
-                <div id="previewLogoBox" style="width: 38px; height: 38px; border-radius: 10px; background: #4f46e5; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 16px;">
-                  U
-                </div>
-                <div>
-                  <div id="previewBrandName" style="font-weight: 700; font-size: 15px; color: #fff;">Global University of Technology</div>
-                  <div id="previewBrandTagline" style="font-size: 12px; color: #94a3b8;">Secure AI-Proctored Academic Examinations</div>
+          <div class="metrics-grid-4">
+            <div class="metric-card">
+              <div class="metric-header">
+                <div class="metric-title">Active Institutions</div>
+                <div class="metric-icon-box" style="background: var(--accent-primary-tint); color: var(--accent-primary-text);">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/></svg>
                 </div>
               </div>
-              <span id="previewBadge" style="background: rgba(79, 70, 229, 0.2); color: #818cf8; border: 1px solid rgba(79, 70, 229, 0.4); padding: 3px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700;">
-                SECURE ROOM
-              </span>
+              <div class="metric-value" id="statInstitutionsCount">0</div>
+              <div class="metric-sub" id="statSuspendedSub">0 suspended</div>
             </div>
 
-            <!-- Simulated Card -->
-            <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 20px; margin-bottom: 20px;">
-              <div style="font-size: 13px; color: #94a3b8; margin-bottom: 6px;">Active Midterm Assessment</div>
-              <div style="font-weight: 700; font-size: 17px; margin-bottom: 12px; color: #fff;">CS101: Computer Science & Algorithmic Principles</div>
-              <div style="display: flex; gap: 10px; font-size: 12px; color: #cbd5e1; margin-bottom: 16px;">
-                <span>⏱ 30 Mins</span>
-                <span>•</span>
-                <span>📊 100 Marks</span>
-                <span>•</span>
-                <span>🛡 Level 3 Strict</span>
+            <div class="metric-card">
+              <div class="metric-header">
+                <div class="metric-title">Allocated Seats</div>
+                <div class="metric-icon-box" style="background: var(--accent-emerald-bg); color: var(--accent-emerald);">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                </div>
               </div>
-              <button id="previewActionBtn" style="width: 100%; padding: 12px; border-radius: 10px; background: linear-gradient(135deg, #4f46e5, #6366f1); border: none; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.4);">
-                Enter Proctored Exam Room →
+              <div class="metric-value" id="statTotalSeats">0</div>
+              <div class="metric-sub">Licensed student capacity</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-header">
+                <div class="metric-title">Total Users / Sessions</div>
+                <div class="metric-icon-box" style="background: var(--accent-amber-bg); color: var(--accent-amber);">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </div>
+              </div>
+              <div class="metric-value" id="statTotalUsers">0</div>
+              <div class="metric-sub" id="statExamsSessionsSub">0 active sessions</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-header">
+                <div class="metric-title">Security Audit Events</div>
+                <div class="metric-icon-box" style="background: var(--accent-cyan-tint); color: var(--accent-cyan);">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+              </div>
+              <div class="metric-value" id="statAuditCount">0</div>
+              <div class="metric-sub">Immutable governance trail</div>
+            </div>
+          </div>
+
+          <div class="data-table-container">
+            <div class="section-card-header">
+              <div>
+                <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary);">Registered University Institutions</h2>
+                <p style="font-size: 12.5px; color: var(--text-muted); margin-top: 2px;">Only Platform Owner can create, approve, suspend, or inspect cross-institution hierarchies.</p>
+              </div>
+              <input type="text" id="tenantSearchInput" class="form-input" placeholder="Filter by name or slug..." style="width: 240px;">
+            </div>
+
+            <div class="table-scroll-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Institution</th>
+                    <th>Slug / Domain</th>
+                    <th>Users</th>
+                    <th>Seat Quota</th>
+                    <th>Status</th>
+                    <th>Owner Controls</th>
+                  </tr>
+                </thead>
+                <tbody id="tenantsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. HIERARCHY & USERS VIEW -->
+        <section id="viewHierarchy" class="admin-view-panel">
+          <div class="welcome-hero-banner">
+            <div class="welcome-hero-text">
+              <h1>Institution Role Hierarchy & Password Override</h1>
+              <p>Inspect Admins, Teachers, and Students per institution, provision accounts with auto-generated 10-character passwords, or override access.</p>
+            </div>
+            <div class="hero-actions">
+              <button class="btn btn-primary" id="openProvisionUserBtn">+ Provision User (10-Char Password)</button>
+            </div>
+          </div>
+
+          <div class="filter-controls-row">
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <label style="font-size: 12.5px; font-weight: 600; color: var(--text-secondary);">Institution:</label>
+              <select id="hierarchyTenantSelect" class="form-select" style="width: auto; min-width: 260px;"></select>
+            </div>
+
+            <div class="filter-pills-group">
+              <button class="filter-pill-btn active" data-role-filter="all">All (<span id="hCountAll">0</span>)</button>
+              <button class="filter-pill-btn" data-role-filter="super_admin">Admins (<span id="hCountAdmins">0</span>)</button>
+              <button class="filter-pill-btn" data-role-filter="teacher">Teachers (<span id="hCountTeachers">0</span>)</button>
+              <button class="filter-pill-btn" data-role-filter="student">Students (<span id="hCountStudents">0</span>)</button>
+            </div>
+          </div>
+
+          <div class="data-table-container">
+            <div class="section-card-header">
+              <div>
+                <h3 id="hierarchyTableTitle" style="font-size: 16px; font-weight: 700; color: var(--text-primary);">Institution Directory</h3>
+                <p style="font-size: 12.5px; color: var(--text-muted); margin-top: 2px;">Owner has authority to override any password or toggle account status across institutions.</p>
+              </div>
+              <input type="text" id="hierarchySearchInput" class="form-input" placeholder="Filter users by name, email, or ID..." style="width: 260px;">
+            </div>
+
+            <div class="table-scroll-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Enrollment / Verification</th>
+                    <th>Status</th>
+                    <th>Owner Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="hierarchyUsersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. WHITE-LABEL CUSTOMIZER VIEW -->
+        <section id="viewCustomizer" class="admin-view-panel">
+          <div class="data-table-container">
+            <div class="section-card-header">
+              <div>
+                <h2 style="font-size: 17px; font-weight: 700; color: var(--text-primary);">White-Label Branding Studio</h2>
+                <p style="font-size: 12.5px; color: var(--text-muted); margin-top: 2px;">Customize institution titles, logos, and accent colors deployed to candidate & admin portals.</p>
+              </div>
+              <button class="btn btn-primary" id="saveBrandingBtn">
+                Deploy Branding to Production
               </button>
             </div>
 
-            <div style="font-size: 12px; color: #64748b; text-align: center;">
-              * Branding CSS tokens are injected dynamically into candidate exam browsers via tenant context.
+            <div class="section-card-body">
+              <div class="customizer-grid">
+                <div style="display: flex; flex-direction: column; gap: 16px;">
+                  <div class="form-group">
+                    <label class="form-label">Select Institution Client</label>
+                    <select id="customizerTenantSelect" class="form-select"></select>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label">Institution Display Title</label>
+                    <input type="text" id="brandingNameInput" class="form-input" value="Apex Institute of Technology">
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label">Tagline / Subheading</label>
+                    <input type="text" id="brandingTaglineInput" class="form-input" value="Secure AI-Proctored Academic Examinations">
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label">Primary Brand Accent Color</label>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                      <input type="color" id="brandingColorPicker" value="#1d4ed8" style="width: 40px; height: 38px; border: 1px solid var(--border-medium); border-radius: var(--radius-sm); cursor: pointer; background: transparent; padding: 2px;">
+                      <input type="text" id="brandingColorHex" class="form-input" value="#1d4ed8" style="width: 130px; font-family: var(--font-mono);">
+                    </div>
+                    <div class="preset-swatches">
+                      <button type="button" class="swatch-btn selected" style="background: #1d4ed8;" title="Cobalt Blue" data-color="#1d4ed8"></button>
+                      <button type="button" class="swatch-btn" style="background: #0f172a;" title="Executive Slate" data-color="#0f172a"></button>
+                      <button type="button" class="swatch-btn" style="background: #002147;" title="Oxford Navy" data-color="#002147"></button>
+                      <button type="button" class="swatch-btn" style="background: #a51c30;" title="Crimson" data-color="#a51c30"></button>
+                      <button type="button" class="swatch-btn" style="background: #0369a1;" title="Steel Cyan" data-color="#0369a1"></button>
+                      <button type="button" class="swatch-btn" style="background: #047857;" title="Forest Emerald" data-color="#047857"></button>
+                      <button type="button" class="swatch-btn" style="background: #b45309;" title="Warm Ochre" data-color="#b45309"></button>
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label">Custom Logo URL (Optional)</label>
+                    <input type="text" id="brandingLogoInput" class="form-input" placeholder="https://university.edu/logo.png (blank for monogram crest)">
+                  </div>
+                </div>
+
+                <div>
+                  <label class="form-label" style="margin-bottom: 10px; display: block;">Live Client Portal Preview</label>
+                  <div class="preview-canvas">
+                    <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 14px; margin-bottom: 18px;">
+                      <div style="display: flex; align-items: center; gap: 12px;">
+                        <div id="previewLogoBox" style="width: 38px; height: 38px; border-radius: var(--radius-sm); background: #1d4ed8; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 15px; overflow: hidden;">
+                          A
+                        </div>
+                        <div>
+                          <div id="previewBrandName" style="font-weight: 600; font-size: 14.5px; color: #fff;">Apex Institute of Technology</div>
+                          <div id="previewBrandTagline" style="font-size: 12px; color: #94a3b8;">Secure AI-Proctored Academic Examinations</div>
+                        </div>
+                      </div>
+                      <span id="previewBadge" style="background: rgba(29, 78, 216, 0.2); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.4); padding: 3px 8px; border-radius: var(--radius-xs); font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em;">
+                        SECURE ROOM
+                      </span>
+                    </div>
+                    <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: var(--radius-md); padding: 18px; margin-bottom: 14px;">
+                      <div style="font-size: 12px; color: #94a3b8; margin-bottom: 4px;">Active Midterm Assessment</div>
+                      <div style="font-weight: 600; font-size: 16px; margin-bottom: 10px; color: #fff;">CS101: Computer Science & Algorithmic Principles</div>
+                      <div style="display: flex; gap: 10px; font-size: 12px; color: #cbd5e1; margin-bottom: 14px; font-family: var(--font-mono);">
+                        <span>30 Mins</span>
+                        <span>•</span>
+                        <span>100 Marks</span>
+                        <span>•</span>
+                        <span>7-Strike Policy</span>
+                      </div>
+                      <button type="button" id="previewActionBtn" style="width: 100%; padding: 10px 14px; border-radius: var(--radius-sm); background: #1d4ed8; border: none; color: #fff; font-weight: 600; font-size: 13.5px;">
+                        Enter Proctored Exam Room →
+                      </button>
+                    </div>
+                    <div style="font-size: 12px; color: #64748b; text-align: center;">
+                      Branding updates persist to institution config for students and admins.
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
+        </section>
 
-    <!-- VIEW 3: Telemetry & Models -->
-    <div id="viewTelemetrySection" class="owner-panel-card" style="display: none;">
-      <div class="owner-card-head">
+        <!-- 4. GLOBAL AUDIT LOGS VIEW -->
+        <section id="viewAuditLogs" class="admin-view-panel">
+          <div class="data-table-container">
+            <div class="section-card-header">
+              <div>
+                <h2 style="font-size: 17px; font-weight: 700; color: var(--text-primary);">Immutable Global Audit Trail</h2>
+                <p style="font-size: 12.5px; color: var(--text-muted); margin-top: 2px;">Tracks logins, institution approvals, account provisioning, password overrides, and verification decisions.</p>
+              </div>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <select id="auditActionFilter" class="form-select" style="width: auto;">
+                  <option value="">All Actions</option>
+                  <option value="user.provisioned">user.provisioned</option>
+                  <option value="user.password_override">user.password_override</option>
+                  <option value="user.status_updated">user.status_updated</option>
+                  <option value="tenant.create">tenant.create</option>
+                  <option value="tenant.approve">tenant.approve</option>
+                  <option value="tenant.suspend">tenant.suspend</option>
+                  <option value="auth.login_success">auth.login_success</option>
+                  <option value="auth.login_failed">auth.login_failed</option>
+                  <option value="auth.password_changed">auth.password_changed</option>
+                  <option value="verification.approved">verification.approved</option>
+                </select>
+                <button class="btn btn-secondary" id="refreshAuditBtn">Refresh</button>
+              </div>
+            </div>
+
+            <div class="table-scroll-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Action</th>
+                    <th>Actor</th>
+                    <th>Target / Resource</th>
+                    <th>Details</th>
+                    <th>IP</th>
+                  </tr>
+                </thead>
+                <tbody id="auditLogsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. PLATFORM TELEMETRY VIEW -->
+        <section id="viewTelemetry" class="admin-view-panel">
+          <div class="data-table-container">
+            <div class="section-card-header">
+              <div>
+                <h2 style="font-size: 17px; font-weight: 700; color: var(--text-primary);">Platform Telemetry & Engine Diagnostics</h2>
+                <p style="font-size: 12.5px; color: var(--text-muted); margin-top: 2px;">Live database readiness, exam activity, and proctoring architecture status.</p>
+              </div>
+              <button class="btn btn-secondary" id="refreshHealthBtn">Probe Health</button>
+            </div>
+
+            <div class="section-card-body">
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+                <div style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 18px 20px;">
+                  <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); margin-bottom: 8px;">API & Database Health</div>
+                  <div id="telemetryDbStatus" style="font-size: 20px; font-weight: 700; color: var(--accent-emerald); font-family: var(--font-display);">Checking...</div>
+                  <p id="telemetryEnvInfo" style="font-size: 12px; color: var(--text-muted); margin-top: 6px;">--</p>
+                </div>
+
+                <div style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 18px 20px;">
+                  <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); margin-bottom: 8px;">Global Exam Activity</div>
+                  <div id="telemetrySessionStats" style="font-size: 20px; font-weight: 700; color: var(--accent-primary-text); font-family: var(--font-display);">0 Active</div>
+                  <p id="telemetryFlagStats" style="font-size: 12px; color: var(--text-muted); margin-top: 6px;">--</p>
+                </div>
+
+                <div style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 18px 20px;">
+                  <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); margin-bottom: 8px;">Proctoring Integrity Policy</div>
+                  <div style="font-size: 20px; font-weight: 700; color: var(--accent-amber); font-family: var(--font-display);">7-Strike Strict</div>
+                  <p style="font-size: 12px; color: var(--text-muted); margin-top: 6px;">Fullscreen lockdown + 7 tab-switch termination + Haar/YOLO + biometric anchor.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: OWNER SIGN-IN -->
+  <div id="ownerLoginModal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 420px;">
+      <div class="modal-header">
         <div>
-          <div class="owner-card-title">Computer Vision & Inference Benchmark Telemetry</div>
-          <p style="color: var(--text-muted); font-size: 13px; margin-top: 4px;">Live inference latencies executed server-side across candidate streams.</p>
+          <h3 style="font-size: 18px; font-weight: 700; color: var(--text-primary);">Platform Owner Sign-In</h3>
+          <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Authenticate to govern institutions, hierarchies, and white-label settings.</p>
         </div>
       </div>
-
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
-        <div style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 20px;">
-          <div style="font-weight: 700; margin-bottom: 8px;">MediaPipe FaceLandmarker</div>
-          <div style="font-size: 24px; font-weight: 800; color: #10b981;">3.76 ms <span style="font-size: 13px; font-weight: 500; color: var(--text-muted);">(Target: &lt;10ms)</span></div>
-          <p style="font-size: 13px; color: var(--text-muted); margin-top: 6px;">478 3D landmark facial mesh tracking with Euler pitch/yaw estimation.</p>
+      <form id="ownerLoginForm" style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="form-group">
+          <label class="form-label">Owner Email</label>
+          <input type="email" id="ownerLoginEmail" class="form-input" placeholder="owner@proctorlite.com" required>
         </div>
-
-        <div style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 20px;">
-          <div style="font-weight: 700; margin-bottom: 8px;">Ultralytics YOLOv8n (Class 67)</div>
-          <div style="font-size: 24px; font-weight: 800; color: #06b6d4;">75.94 ms <span style="font-size: 13px; font-weight: 500; color: var(--text-muted);">(Interleaved 2s)</span></div>
-          <p style="font-size: 13px; color: var(--text-muted); margin-top: 6px;">Secondary mobile device detection gated with Human-in-the-Loop temporal confirmation.</p>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" id="ownerLoginPassword" class="form-input" placeholder="Enter Owner password" required>
         </div>
-
-        <div style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 20px;">
-          <div style="font-weight: 700; margin-bottom: 8px;">Biometric Identity Anchor Matching</div>
-          <div style="font-size: 24px; font-weight: 800; color: #6366f1;">&lt; 0.5 ms <span style="font-size: 13px; font-weight: 500; color: var(--text-muted);">(Correlation)</span></div>
-          <p style="font-size: 13px; color: var(--text-muted); margin-top: 6px;">Normalized 32-bin histogram correlation against verified student onboarding anchor.</p>
-        </div>
-      </div>
+        <div id="ownerLoginError" style="display: none; font-size: 12px; color: var(--accent-rose); background: var(--accent-rose-bg); border: 1px solid var(--accent-rose-border); padding: 8px 12px; border-radius: var(--radius-sm);"></div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 10px 14px;">Sign In as Platform Owner</button>
+      </form>
     </div>
-  </main>
+  </div>
 
-  <!-- Register Institution Modal -->
-  <div class="modal-backdrop" id="registerModal">
-    <div class="modal-card">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-        <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 700;">Register University Institution</h3>
-        <button id="closeRegisterModalBtn" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 20px;">✕</button>
+  <!-- MODAL: REGISTER INSTITUTION -->
+  <div id="registerModal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3 style="font-size: 18px; font-weight: 700;">Register University Institution</h3>
+        <button type="button" class="modal-close-btn" id="closeRegisterModalBtn">✕</button>
       </div>
-
-      <form id="registerTenantForm">
-        <div style="margin-bottom: 16px;">
-          <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px;">Institution Name</label>
-          <input type="text" id="regName" placeholder="e.g. Stanford University" required style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px;">
+      <form id="registerTenantForm" style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="form-group">
+          <label class="form-label">Institution Name</label>
+          <input type="text" id="regName" class="form-input" placeholder="e.g. Stanford University" required>
         </div>
-
-        <div style="margin-bottom: 16px;">
-          <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px;">Tenant Slug (Identifier)</label>
-          <input type="text" id="regSlug" placeholder="e.g. stanford" required style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label">Tenant Slug</label>
+            <input type="text" id="regSlug" class="form-input" placeholder="e.g. stanford" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Seat License Quota</label>
+            <input type="number" id="regMaxStudents" class="form-input" value="1000" min="10" required>
+          </div>
         </div>
-
-        <div style="margin-bottom: 16px;">
-          <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px;">Custom Domain (Optional)</label>
-          <input type="text" id="regDomain" placeholder="e.g. exams.stanford.edu" style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px;">
+        <div class="form-group">
+          <label class="form-label">Custom Domain (Optional)</label>
+          <input type="text" id="regDomain" class="form-input" placeholder="e.g. exams.stanford.edu">
         </div>
-
-        <div style="margin-bottom: 16px;">
-          <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px;">Student Seat License Quota</label>
-          <input type="number" id="regMaxStudents" value="1000" min="10" required style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px;">
-        </div>
-
-        <div style="margin-bottom: 24px;">
-          <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px;">Feature Flags</label>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 13px;">
-            <label style="display: flex; align-items: center; gap: 6px;"><input type="checkbox" id="flagCoding" checked> Judge0 Coding Sandbox</label>
+        <div class="form-group">
+          <label class="form-label">Enabled Platform Modules</label>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 13px; color: var(--text-secondary);">
+            <label style="display: flex; align-items: center; gap: 6px;"><input type="checkbox" id="flagCoding" checked> Coding Assessment Module</label>
             <label style="display: flex; align-items: center; gap: 6px;"><input type="checkbox" id="flagBiometrics" checked> Biometric ID Verification</label>
-            <label style="display: flex; align-items: center; gap: 6px;"><input type="checkbox" id="flagAudio" checked> Audio Telemetry Trap</label>
+            <label style="display: flex; align-items: center; gap: 6px;"><input type="checkbox" id="flagScreenShare" checked> Screen Share Capture</label>
             <label style="display: flex; align-items: center; gap: 6px;"><input type="checkbox" id="flagLiveGrid" checked> Live Invigilator Grid</label>
           </div>
         </div>
-
-        <div style="display: flex; justify-content: flex-end; gap: 12px;">
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
           <button type="button" class="btn btn-secondary" id="cancelRegisterBtn">Cancel</button>
-          <button type="submit" class="btn btn-primary">Create Institution Client</button>
+          <button type="submit" class="btn btn-primary">Create Institution</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PROVISION USER (AUTO 10-CHAR PASSWORD) -->
+  <div id="provisionUserModal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 480px;">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size: 18px; font-weight: 700;">Provision Institutional Account</h3>
+          <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Automatically generates a secure 10-character password unless specified.</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeProvisionModalBtn">✕</button>
+      </div>
+      <form id="provisionUserForm" style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="form-group">
+          <label class="form-label">Institution</label>
+          <select id="provTenantSelect" class="form-select" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Role</label>
+          <select id="provRoleSelect" class="form-select" required>
+            <option value="super_admin">Institution Admin (super_admin)</option>
+            <option value="teacher">Teacher / Proctor (teacher)</option>
+            <option value="student">Student / Candidate (student)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" id="provFullName" class="form-input" placeholder="e.g. Dr. Elena Vance" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" id="provEmail" class="form-input" placeholder="admin@university.edu" required>
+        </div>
+        <div id="provStudentFields" style="display: none; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label">Enrollment / Roll ID</label>
+            <input type="text" id="provEnrollmentId" class="form-input" placeholder="STU-2026-01">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Department</label>
+            <input type="text" id="provDepartment" class="form-input" placeholder="Computer Science">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password (Leave blank to auto-generate 10 characters)</label>
+          <input type="text" id="provCustomPassword" class="form-input" placeholder="Auto-generated 10-char password">
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" class="btn btn-secondary" id="cancelProvisionBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: OVERRIDE USER PASSWORD -->
+  <div id="overridePasswordModal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 style="font-size: 18px; font-weight: 700; color: var(--accent-amber);">Override User Password</h3>
+        <button type="button" class="modal-close-btn" id="closeOverrideModalBtn">✕</button>
+      </div>
+      <form id="overridePasswordForm" style="display: flex; flex-direction: column; gap: 14px;">
+        <input type="hidden" id="overrideTargetUserId">
+        <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.5;">
+          Resetting credentials for <strong id="overrideTargetLabel" style="color: var(--text-primary);">User</strong>. Leave blank to auto-generate a new 10-character password. This action is logged in the global audit trail.
+        </p>
+        <div class="form-group">
+          <label class="form-label">New Password (Optional, min 8 chars)</label>
+          <input type="text" id="overrideNewPasswordInput" class="form-input" placeholder="Auto-generate 10-char password">
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" class="btn btn-secondary" id="cancelOverrideBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Confirm Password Override</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ONE-TIME GENERATED CREDENTIALS -->
+  <div id="generatedCredsModal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 460px; text-align: center;">
+      <div style="width: 44px; height: 44px; border-radius: var(--radius-sm); background: rgba(29, 78, 216, 0.12); color: var(--accent-primary); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <h3 id="credsModalTitle" style="font-size: 18px; font-weight: 700; color: var(--text-primary);">Credentials Ready</h3>
+      <p id="credsModalDesc" style="font-size: 13px; color: var(--text-secondary); margin-top: 6px;">
+        Copy and share this one-time password securely. Only its cryptographic hash is stored in the database.
+      </p>
+      <div style="margin-top: 14px; font-size: 13px; color: var(--text-secondary);">
+        Account: <strong id="credsEmailVal" style="color: var(--text-primary);">--</strong>
+      </div>
+      <div class="creds-secret-box">
+        <span id="credsPasswordVal" class="creds-secret-val">----------</span>
+        <button type="button" class="btn btn-secondary" id="copyCredsBtn" style="font-size: 12px; padding: 6px 12px;">Copy</button>
+      </div>
+      <button type="button" class="btn btn-primary" id="closeCredsModalBtn" style="width: 100%; margin-top: 6px;">Done</button>
+    </div>
+  </div>
+
+  <!-- MODAL: OWNER PROFILE & CHANGE OWN PASSWORD -->
+  <div id="ownerProfileModal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 440px;">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size: 18px; font-weight: 700;">Account Profile & Security</h3>
+          <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;" id="ownerProfileSub">Signed in as Platform Owner</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeOwnerProfileModalBtn">✕</button>
+      </div>
+      <div style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 16px; font-size: 13px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <span style="color:var(--text-muted);">Email</span>
+          <strong id="profileEmailDisplay">--</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span style="color:var(--text-muted);">Privilege Tier</span>
+          <strong style="color:var(--accent-primary-text);">Platform Owner (Global Root)</strong>
+        </div>
+      </div>
+      <form id="ownerChangePasswordForm" style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="form-group">
+          <label class="form-label">Current Password</label>
+          <input type="password" id="ownerCurrentPwInput" class="form-input" placeholder="Enter current password" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">New Password (min 8 chars)</label>
+          <input type="password" id="ownerNewPwInput" class="form-input" placeholder="Enter new password" minlength="8" required>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px;">
+          <button type="button" class="btn btn-secondary" id="cancelOwnerProfileBtn">Close</button>
+          <button type="submit" class="btn btn-primary">Update Password</button>
         </div>
       </form>
     </div>
@@ -578,195 +781,499 @@
     (function() {
       let tenants = [];
       let selectedTenant = null;
-      let ownerToken = localStorage.getItem('proctor_owner_token') || 'OwnerSecret2026!';
+      let currentHierarchy = null;
+      let currentRoleFilter = 'all';
+      let auditLogsCache = [];
+      let ownerToken = sessionStorage.getItem('proctor_owner_token') || '';
 
-      // DOM Elements
-      const tabTenants = document.getElementById('tabTenants');
-      const tabCustomizer = document.getElementById('tabCustomizer');
-      const tabTelemetry = document.getElementById('tabTelemetry');
-      const viewTenantsSection = document.getElementById('viewTenantsSection');
-      const viewCustomizerSection = document.getElementById('viewCustomizerSection');
-      const viewTelemetrySection = document.getElementById('viewTelemetrySection');
-      const tenantsTableBody = document.getElementById('tenantsTableBody');
-      const statInstitutionsCount = document.getElementById('statInstitutionsCount');
-      const statTotalSeats = document.getElementById('statTotalSeats');
-      const registerModal = document.getElementById('registerModal');
-      const openRegisterTenantBtn = document.getElementById('openRegisterTenantBtn');
-      const closeRegisterModalBtn = document.getElementById('closeRegisterModalBtn');
-      const cancelRegisterBtn = document.getElementById('cancelRegisterBtn');
-      const registerTenantForm = document.getElementById('registerTenantForm');
-      const customizerTenantSelect = document.getElementById('customizerTenantSelect');
+      function showToast(message, variant = 'success') {
+        window.proctorUI?.toast(message, variant);
+      }
 
-      // Live Customizer Inputs
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      // Views & Nav
+      const views = {
+        institutions: document.getElementById('viewInstitutions'),
+        hierarchy: document.getElementById('viewHierarchy'),
+        customizer: document.getElementById('viewCustomizer'),
+        auditLogs: document.getElementById('viewAuditLogs'),
+        telemetry: document.getElementById('viewTelemetry')
+      };
+      const navs = {
+        institutions: document.getElementById('navInstitutions'),
+        hierarchy: document.getElementById('navHierarchy'),
+        customizer: document.getElementById('navCustomizer'),
+        auditLogs: document.getElementById('navAuditLogs'),
+        telemetry: document.getElementById('navTelemetry')
+      };
+
+      function switchView(name) {
+        Object.keys(views).forEach(k => {
+          views[k]?.classList.toggle('active', k === name);
+          navs[k]?.classList.toggle('active', k === name);
+        });
+        if (name === 'hierarchy') loadHierarchy();
+        if (name === 'auditLogs') loadAuditLogs();
+        if (name === 'telemetry') loadTelemetry();
+      }
+
+      Object.keys(navs).forEach(k => {
+        navs[k]?.addEventListener('click', () => switchView(k));
+      });
+
+      // Auth Modal
+      const ownerLoginModal = document.getElementById('ownerLoginModal');
+      const ownerLoginForm = document.getElementById('ownerLoginForm');
+      const ownerLoginError = document.getElementById('ownerLoginError');
+
+      function showOwnerLogin(msg) {
+        if (ownerLoginError) {
+          ownerLoginError.textContent = msg || '';
+          ownerLoginError.style.display = msg ? 'block' : 'none';
+        }
+        ownerLoginModal?.classList.add('active');
+      }
+
+      ownerLoginForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('ownerLoginEmail').value.trim();
+        const password = document.getElementById('ownerLoginPassword').value;
+        try {
+          const res = await fetch('/api/v1/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'Invalid owner credentials');
+          if (data.user?.role !== 'owner') throw new Error('Platform Owner role is required.');
+          ownerToken = data.access_token;
+          sessionStorage.setItem('proctor_owner_token', ownerToken);
+          document.getElementById('ownerLoginPassword').value = '';
+          const nameEl = document.getElementById('ownerDisplayName');
+          if (nameEl && data.user?.full_name) nameEl.textContent = data.user.full_name;
+          syncOwnerProfileDisplay(data.user);
+          ownerLoginModal?.classList.remove('active');
+          await refreshAll();
+        } catch (err) {
+          showOwnerLogin(err.message);
+        }
+      });
+
+      function syncOwnerProfileDisplay(user) {
+        if (!user) return;
+        const fullName = user.full_name || 'Platform Owner';
+        const email = user.email || 'owner@proctorlite.com';
+        document.getElementById('ownerDisplayName').textContent = fullName;
+        document.getElementById('ownerMenuName').textContent = fullName;
+        document.getElementById('ownerMenuEmail').textContent = email;
+        document.getElementById('profileEmailDisplay').textContent = email;
+        document.getElementById('ownerAvatarInitial').textContent = fullName.charAt(0).toUpperCase();
+      }
+
+      async function loadOwnerProfile() {
+        try {
+          const res = await authFetch('/api/v1/auth/me');
+          if (res.ok) {
+            const u = await res.json();
+            syncOwnerProfileDisplay(u);
+          }
+        } catch (e) {}
+      }
+
+      const ownerProfileMenu = document.getElementById('ownerProfileMenu');
+      const ownerProfileBtn = document.getElementById('ownerProfileBtn');
+      const ownerProfileModal = document.getElementById('ownerProfileModal');
+
+      ownerProfileBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        ownerProfileMenu?.classList.toggle('open');
+      });
+      document.addEventListener('click', () => ownerProfileMenu?.classList.remove('open'));
+      ownerProfileMenu?.addEventListener('click', (e) => e.stopPropagation());
+
+      document.getElementById('openOwnerProfileModalBtn')?.addEventListener('click', () => {
+        ownerProfileMenu?.classList.remove('open');
+        ownerProfileModal?.classList.add('active');
+      });
+      document.getElementById('closeOwnerProfileModalBtn')?.addEventListener('click', () => ownerProfileModal?.classList.remove('active'));
+      document.getElementById('cancelOwnerProfileBtn')?.addEventListener('click', () => ownerProfileModal?.classList.remove('active'));
+
+      document.getElementById('ownerSignOutBtn')?.addEventListener('click', () => {
+        ownerProfileMenu?.classList.remove('open');
+        ownerToken = '';
+        sessionStorage.removeItem('proctor_owner_token');
+        showOwnerLogin('');
+      });
+
+      document.getElementById('ownerChangePasswordForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const current_password = document.getElementById('ownerCurrentPwInput').value;
+        const new_password = document.getElementById('ownerNewPwInput').value.trim();
+        try {
+          const res = await authFetch('/api/v1/auth/change-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ current_password, new_password })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'Could not update password');
+          document.getElementById('ownerChangePasswordForm').reset();
+          ownerProfileModal?.classList.remove('active');
+          showToast('Owner password updated cleanly.');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+
+      async function authFetch(url, options = {}) {
+        if (!ownerToken) {
+          showOwnerLogin('');
+          throw new Error('Authentication required');
+        }
+        const headers = { ...(options.headers || {}), 'Authorization': `Bearer ${ownerToken}` };
+        const res = await fetch(url, { ...options, headers });
+        if (res.status === 401 || res.status === 403) {
+          const cloned = await res.clone().json().catch(() => ({}));
+          if (res.status === 401) {
+            ownerToken = '';
+            sessionStorage.removeItem('proctor_owner_token');
+            showOwnerLogin(cloned.detail || 'Session expired. Please sign in.');
+          }
+        }
+        return res;
+      }
+
+      // Data Loading
+      async function refreshAll() {
+        await Promise.all([loadOwnerProfile(), loadTenants(), loadAuditLogs(), loadTelemetry()]);
+        if (tenants.length > 0) {
+          await loadHierarchy();
+        }
+      }
+
+      async function loadTenants() {
+        try {
+          const res = await authFetch('/api/v1/tenants');
+          if (!res.ok) return;
+          tenants = await res.json();
+          renderTenantsTable();
+          populateTenantDropdowns();
+          updateOwnerStats();
+        } catch (e) {
+          console.warn('loadTenants notice:', e.message);
+        }
+      }
+
+      function updateOwnerStats() {
+        const activeCount = tenants.filter(t => t.is_active).length;
+        const suspendedCount = tenants.length - activeCount;
+        const totalSeats = tenants.reduce((acc, t) => acc + (t.max_students || 0), 0);
+        const totalUsers = tenants.reduce((acc, t) => acc + (t.user_count || 0), 0);
+
+        document.getElementById('statInstitutionsCount').textContent = activeCount;
+        document.getElementById('statSuspendedSub').textContent = `${suspendedCount} suspended`;
+        document.getElementById('statTotalSeats').textContent = totalSeats.toLocaleString();
+        document.getElementById('statTotalUsers').textContent = totalUsers.toLocaleString();
+        document.getElementById('sidebarTenantsBadge').textContent = tenants.length;
+      }
+
+      function renderTenantsTable() {
+        const tbody = document.getElementById('tenantsTableBody');
+        const filterText = (document.getElementById('tenantSearchInput')?.value || '').toLowerCase().trim();
+        if (!tbody) return;
+        const filtered = tenants.filter(t =>
+          !filterText ||
+          (t.name || '').toLowerCase().includes(filterText) ||
+          (t.slug || '').toLowerCase().includes(filterText)
+        );
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 32px; color: var(--text-muted);">No matching institutions found.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(t => {
+          const primaryColor = escapeHtml(t.branding?.primary_color || '#1d4ed8');
+          const statusBadge = t.is_active
+            ? `<span class="status-pill-active">Active</span>`
+            : `<span class="status-pill-suspended">Suspended</span>`;
+          const toggleBtn = t.is_active
+            ? `<button class="btn btn-secondary" style="font-size:11.5px; padding:5px 10px; color: var(--accent-rose);" onclick="window.ownerApp.toggleTenantStatus('${t.id}', false)">Suspend</button>`
+            : `<button class="btn btn-secondary" style="font-size:11.5px; padding:5px 10px; color: var(--accent-emerald);" onclick="window.ownerApp.toggleTenantStatus('${t.id}', true)">Approve</button>`;
+
+          return `
+            <tr>
+              <td>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <div style="width:32px; height:32px; border-radius:var(--radius-sm); background:${primaryColor}; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:13px; flex-shrink:0;">
+                    ${escapeHtml((t.name || 'U').charAt(0).toUpperCase())}
+                  </div>
+                  <div>
+                    <div style="font-weight:600; color: var(--text-primary);">${escapeHtml(t.name)}</div>
+                    <div style="font-size:11px; color: var(--text-muted); font-family: var(--font-mono);">${escapeHtml(t.id.slice(0, 8))}...</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <code style="background: var(--bg-secondary); padding: 2px 7px; border-radius: var(--radius-xs); font-size: 12px; font-family: var(--font-mono);">${escapeHtml(t.slug)}</code>
+                <div style="font-size:11px; color: var(--text-muted); margin-top:2px;">${escapeHtml(t.domain || 'Default routing')}</div>
+              </td>
+              <td class="tabular-nums"><strong>${t.user_count ?? 0}</strong> users</td>
+              <td class="tabular-nums"><strong>${(t.max_students || 500).toLocaleString()}</strong> seats</td>
+              <td>${statusBadge}</td>
+              <td>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button class="btn btn-primary" style="font-size:11.5px; padding:5px 10px;" onclick="window.ownerApp.openHierarchy('${t.id}')">Hierarchy</button>
+                  <button class="btn btn-secondary" style="font-size:11.5px; padding:5px 10px;" onclick="window.ownerApp.selectForCustomizing('${t.id}')">Branding</button>
+                  ${toggleBtn}
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function populateTenantDropdowns() {
+        const selects = [
+          document.getElementById('customizerTenantSelect'),
+          document.getElementById('hierarchyTenantSelect'),
+          document.getElementById('provTenantSelect')
+        ];
+        selects.forEach(sel => {
+          if (!sel) return;
+          const prev = sel.value;
+          sel.innerHTML = tenants.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (${escapeHtml(t.slug)})</option>`).join('');
+          if (prev && tenants.some(t => t.id === prev)) sel.value = prev;
+        });
+        if (tenants.length > 0 && (!selectedTenant || !tenants.some(t => t.id === selectedTenant.id))) {
+          selectTenantForCustomizer(tenants[0].id);
+        }
+      }
+
+      // Hierarchy Explorer
+      async function loadHierarchy() {
+        const sel = document.getElementById('hierarchyTenantSelect');
+        const tenantId = sel?.value || tenants[0]?.id;
+        if (!tenantId) return;
+        try {
+          const res = await authFetch(`/api/v1/tenants/${tenantId}/hierarchy`);
+          if (!res.ok) return;
+          currentHierarchy = await res.json();
+          renderHierarchyTable();
+        } catch (e) {
+          console.warn('loadHierarchy notice:', e.message);
+        }
+      }
+
+      function renderHierarchyTable() {
+        const tbody = document.getElementById('hierarchyUsersBody');
+        if (!tbody || !currentHierarchy) return;
+
+        const counts = currentHierarchy.counts || {};
+        const total = (counts.admins || 0) + (counts.teachers || 0) + (counts.students || 0);
+        document.getElementById('hCountAll').textContent = total;
+        document.getElementById('hCountAdmins').textContent = counts.admins || 0;
+        document.getElementById('hCountTeachers').textContent = counts.teachers || 0;
+        document.getElementById('hCountStudents').textContent = counts.students || 0;
+        document.getElementById('hierarchyTableTitle').textContent = `${currentHierarchy.tenant?.name || 'Institution'} — Role Hierarchy`;
+
+        let combined = [
+          ...(currentHierarchy.admins || []),
+          ...(currentHierarchy.teachers || []),
+          ...(currentHierarchy.students || [])
+        ];
+        if (currentRoleFilter !== 'all') {
+          combined = combined.filter(u => u.role === currentRoleFilter);
+        }
+        const q = (document.getElementById('hierarchySearchInput')?.value || '').toLowerCase().trim();
+        if (q) {
+          combined = combined.filter(u =>
+            (u.full_name || '').toLowerCase().includes(q) ||
+            (u.email || '').toLowerCase().includes(q) ||
+            (u.enrollment_id || '').toLowerCase().includes(q)
+          );
+        }
+
+        if (combined.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 32px; color: var(--text-muted);">No users match this filter.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = combined.map(u => {
+          const roleLabel = u.role === 'super_admin' ? 'Admin' : u.role;
+          const meta = u.role === 'student'
+            ? `<span style="font-family: var(--font-mono); font-size: 12px;">${escapeHtml(u.enrollment_id || '--')}</span> • <span>${escapeHtml(u.verification_status || 'pending')}</span>`
+            : `<span style="color: var(--text-muted); font-size: 12px;">Staff Account</span>`;
+          const statusPill = u.is_active
+            ? `<span class="status-pill-active">Active</span>`
+            : `<span class="status-pill-suspended">Suspended</span>`;
+          const statusBtn = u.is_active
+            ? `<button class="btn btn-secondary" style="font-size:11px; padding:5px 10px; color: var(--accent-rose);" onclick="window.ownerApp.toggleUserStatus('${u.id}', false)">Suspend</button>`
+            : `<button class="btn btn-secondary" style="font-size:11px; padding:5px 10px; color: var(--accent-emerald);" onclick="window.ownerApp.toggleUserStatus('${u.id}', true)">Activate</button>`;
+
+          return `
+            <tr>
+              <td>
+                <div style="font-weight:700; color: var(--text-primary);">${escapeHtml(u.full_name)}</div>
+                <div style="font-size:12px; color: var(--text-muted);">${escapeHtml(u.email)}</div>
+              </td>
+              <td><span class="role-chip role-${escapeHtml(u.role)}">${escapeHtml(roleLabel)}</span></td>
+              <td>${meta}</td>
+              <td>${statusPill}</td>
+              <td>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button class="btn btn-primary" style="font-size:11.5px; padding:5px 10px;" onclick="window.ownerApp.openOverrideModal('${u.id}', '${escapeHtml(u.email)}')">Override Password</button>
+                  ${statusBtn}
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('hierarchyTenantSelect')?.addEventListener('change', loadHierarchy);
+      document.getElementById('hierarchySearchInput')?.addEventListener('input', renderHierarchyTable);
+      document.querySelectorAll('[data-role-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-role-filter]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentRoleFilter = btn.getAttribute('data-role-filter') || 'all';
+          renderHierarchyTable();
+        });
+      });
+
+      // Audit Logs
+      async function loadAuditLogs() {
+        try {
+          const action = document.getElementById('auditActionFilter')?.value || '';
+          const qs = action ? `?limit=100&action=${encodeURIComponent(action)}` : '?limit=100';
+          const res = await authFetch(`/api/v1/audit-logs${qs}`);
+          if (!res.ok) return;
+          auditLogsCache = await res.json();
+          document.getElementById('statAuditCount').textContent = auditLogsCache.length;
+          renderAuditLogs();
+        } catch (e) {
+          console.warn('loadAuditLogs notice:', e.message);
+        }
+      }
+
+      function renderAuditLogs() {
+        const tbody = document.getElementById('auditLogsBody');
+        if (!tbody) return;
+        const rows = auditLogsCache;
+        if (rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 30px; color: var(--text-muted);">No audit logs found.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = rows.map(l => {
+          const dt = l.created_at ? new Date(l.created_at).toLocaleString() : '--';
+          return `
+            <tr>
+              <td style="font-size:12px; font-family: var(--font-mono); white-space:nowrap;">${escapeHtml(dt)}</td>
+              <td><code style="background: var(--bg-secondary); padding: 2px 6px; border-radius: 4px; font-size: 12px; color: var(--accent-primary-text);">${escapeHtml(l.action)}</code></td>
+              <td>
+                <div style="font-size:13px; font-weight:600;">${escapeHtml(l.actor_email || 'System')}</div>
+                <div style="font-size:11px; color: var(--text-muted);">${escapeHtml(l.actor_role || '--')}</div>
+              </td>
+              <td style="font-size:12px;">${escapeHtml(l.resource_type || '--')} ${l.resource_id ? '(' + escapeHtml(String(l.resource_id).slice(0, 8)) + ')' : ''}</td>
+              <td style="font-size:12px; color: var(--text-secondary); max-width: 280px; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(JSON.stringify(l.details || {}))}</td>
+              <td style="font-size:12px; font-family: var(--font-mono);">${escapeHtml(l.ip_address || '--')}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('auditActionFilter')?.addEventListener('change', loadAuditLogs);
+      document.getElementById('refreshAuditBtn')?.addEventListener('click', loadAuditLogs);
+
+      // Telemetry & Health
+      async function loadTelemetry() {
+        try {
+          const [hRes, sRes] = await Promise.all([
+            fetch('/api/v1/health'),
+            ownerToken ? fetch('/api/stats', { headers: { 'Authorization': `Bearer ${ownerToken}` } }) : Promise.resolve(null)
+          ]);
+          if (hRes.ok) {
+            const h = await hRes.json();
+            document.getElementById('telemetryDbStatus').textContent = `${String(h.status || 'healthy').toUpperCase()} (${h.database})`;
+            document.getElementById('telemetryEnvInfo').textContent = `App v${h.version} • Env: ${h.environment}`;
+            document.getElementById('healthStatusText').textContent = h.status === 'healthy' ? 'System Healthy' : 'System Degraded';
+          }
+          if (sRes && sRes.ok) {
+            const s = await sRes.json();
+            document.getElementById('telemetrySessionStats').textContent = `${s.active_sessions} Active / ${s.total_sessions} Total`;
+            document.getElementById('telemetryFlagStats').textContent = `${s.flagged_sessions} Flagged • ${s.completed_sessions} Completed • ${s.total_exams} Exams`;
+            document.getElementById('statExamsSessionsSub').textContent = `${s.active_sessions} active • ${s.total_exams} exams`;
+          }
+        } catch (e) {
+          console.warn('loadTelemetry notice:', e.message);
+        }
+      }
+      document.getElementById('refreshHealthBtn')?.addEventListener('click', loadTelemetry);
+      document.getElementById('ownerRefreshBtn')?.addEventListener('click', refreshAll);
+
+      // White-Label Customizer
       const brandingNameInput = document.getElementById('brandingNameInput');
       const brandingTaglineInput = document.getElementById('brandingTaglineInput');
       const brandingColorPicker = document.getElementById('brandingColorPicker');
       const brandingColorHex = document.getElementById('brandingColorHex');
       const brandingLogoInput = document.getElementById('brandingLogoInput');
-      const saveBrandingBtn = document.getElementById('saveBrandingBtn');
-
-      // Live Preview Elements
-      const previewBrandName = document.getElementById('previewBrandName');
-      const previewBrandTagline = document.getElementById('previewBrandTagline');
-      const previewLogoBox = document.getElementById('previewLogoBox');
-      const previewBadge = document.getElementById('previewBadge');
-      const previewActionBtn = document.getElementById('previewActionBtn');
-
-      // Tab Switching
-      function switchTab(activeTab, activeSection) {
-        [tabTenants, tabCustomizer, tabTelemetry].forEach(t => t.classList.remove('active'));
-        [viewTenantsSection, viewCustomizerSection, viewTelemetrySection].forEach(s => s.style.display = 'none');
-        activeTab.classList.add('active');
-        activeSection.style.display = 'block';
-      }
-
-      tabTenants.addEventListener('click', () => switchTab(tabTenants, viewTenantsSection));
-      tabCustomizer.addEventListener('click', () => switchTab(tabCustomizer, viewCustomizerSection));
-      tabTelemetry.addEventListener('click', () => switchTab(tabTelemetry, viewTelemetrySection));
-
-      // Fetch All Tenants from backend API
-      async function loadTenants() {
-        try {
-          const res = await fetch('/api/v1/tenants', {
-            headers: { 'Authorization': `Bearer ${ownerToken}` }
-          });
-          if (res.ok) {
-            tenants = await res.json();
-          } else {
-            // Default demo tenant if fresh database
-            tenants = [{
-              id: 'demo-tenant-default',
-              name: 'Global University of Technology',
-              slug: 'default',
-              domain: 'exams.globaltech.edu',
-              max_students: 1000,
-              is_active: true,
-              branding: {
-                primary_color: '#4f46e5',
-                tagline: 'Secure AI-Proctored Academic Examinations'
-              }
-            }];
-          }
-          renderTenantsTable();
-          populateCustomizerDropdown();
-          updateStats();
-        } catch (e) {
-          console.error("Error loading tenants:", e);
-        }
-      }
-
-      function updateStats() {
-        statInstitutionsCount.textContent = tenants.length;
-        const totalSeats = tenants.reduce((acc, t) => acc + (t.max_students || 0), 0);
-        statTotalSeats.textContent = totalSeats.toLocaleString();
-      }
-
-      function renderTenantsTable() {
-        tenantsTableBody.innerHTML = '';
-        tenants.forEach(t => {
-          const tr = document.createElement('tr');
-          const primaryColor = t.branding?.primary_color || '#4f46e5';
-          tr.innerHTML = `
-            <td>
-              <div style="display: flex; align-items: center; gap: 10px;">
-                <div style="width: 32px; height: 32px; border-radius: 8px; background: ${primaryColor}; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px;">
-                  ${t.name ? t.name.charAt(0) : 'U'}
-                </div>
-                <div>
-                  <div style="font-weight: 600;">${t.name}</div>
-                  <div style="font-size: 12px; color: var(--text-muted);">${t.id.substring(0, 8)}...</div>
-                </div>
-              </div>
-            </td>
-            <td>
-              <code style="background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px; font-size: 12px;">${t.slug}</code>
-              <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">${t.domain || 'Direct Routing'}</div>
-            </td>
-            <td><strong>${(t.max_students || 500).toLocaleString()}</strong> seats</td>
-            <td>
-              <div style="display: flex; gap: 4px; flex-wrap: wrap;">
-                <span class="status-badge" style="background: rgba(79, 70, 229, 0.1); color: #818cf8; font-size: 11px;">Coding</span>
-                <span class="status-badge" style="background: rgba(16, 185, 129, 0.1); color: #34d399; font-size: 11px;">Biometrics</span>
-              </div>
-            </td>
-            <td>
-              <span class="status-badge ${t.is_active ? 'status-active' : 'status-suspended'}">
-                ${t.is_active ? '● Active' : '○ Suspended'}
-              </span>
-            </td>
-            <td>
-              <div style="display: flex; gap: 8px;">
-                <button class="btn btn-secondary" style="font-size: 12px; padding: 6px 12px;" onclick="window.ownerApp.selectForCustomizing('${t.id}')">
-                  Customize
-                </button>
-                <a href="/admin.html" class="btn btn-secondary" style="font-size: 12px; padding: 6px 12px;">
-                  Open Admin
-                </a>
-              </div>
-            </td>
-          `;
-          tenantsTableBody.appendChild(tr);
-        });
-      }
-
-      function populateCustomizerDropdown() {
-        customizerTenantSelect.innerHTML = '';
-        tenants.forEach(t => {
-          const opt = document.createElement('option');
-          opt.value = t.id;
-          opt.textContent = `${t.name} (${t.slug})`;
-          customizerTenantSelect.appendChild(opt);
-        });
-        if (tenants.length > 0) {
-          selectTenantForCustomizer(tenants[0].id);
-        }
-      }
 
       function selectTenantForCustomizer(tenantId) {
         selectedTenant = tenants.find(t => t.id === tenantId);
         if (!selectedTenant) return;
-        customizerTenantSelect.value = selectedTenant.id;
+        document.getElementById('customizerTenantSelect').value = selectedTenant.id;
         brandingNameInput.value = selectedTenant.name || '';
         brandingTaglineInput.value = selectedTenant.branding?.tagline || 'Secure AI-Proctored Academic Examinations';
-        const color = selectedTenant.branding?.primary_color || '#4f46e5';
+        const color = selectedTenant.branding?.primary_color || '#1d4ed8';
         brandingColorPicker.value = color;
         brandingColorHex.value = color;
+        brandingLogoInput.value = selectedTenant.branding?.logo_url || '';
         updateLivePreview();
       }
 
-      customizerTenantSelect.addEventListener('change', (e) => {
-        selectTenantForCustomizer(e.target.value);
-      });
-
-      // Live Preview Real-time Binding
       function updateLivePreview() {
-        const name = brandingNameInput.value.trim() || 'Global University';
+        const name = brandingNameInput.value.trim() || 'University';
         const tagline = brandingTaglineInput.value.trim() || 'Online Proctored Examinations';
-        const color = brandingColorHex.value.trim() || '#4f46e5';
+        const color = brandingColorHex.value.trim() || '#1d4ed8';
+        const logoUrl = brandingLogoInput.value.trim();
 
-        previewBrandName.textContent = name;
-        previewBrandTagline.textContent = tagline;
-        previewLogoBox.textContent = name.charAt(0);
+        document.getElementById('previewBrandName').textContent = name;
+        document.getElementById('previewBrandTagline').textContent = tagline;
+
+        const previewLogoBox = document.getElementById('previewLogoBox');
         previewLogoBox.style.background = color;
+        if (logoUrl) {
+          previewLogoBox.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="Logo" style="width:100%; height:100%; object-fit:cover;" onerror="this.parentElement.textContent='${escapeHtml(name.charAt(0).toUpperCase())}'">`;
+        } else {
+          previewLogoBox.textContent = name.charAt(0).toUpperCase();
+        }
+
+        const previewBadge = document.getElementById('previewBadge');
         previewBadge.style.borderColor = color + '60';
         previewBadge.style.color = color;
         previewBadge.style.background = color + '20';
-        previewActionBtn.style.background = `linear-gradient(135deg, ${color}, ${color}cc)`;
-        previewActionBtn.style.boxShadow = `0 4px 14px ${color}60`;
+
+        const previewBtn = document.getElementById('previewActionBtn');
+        previewBtn.style.background = color;
       }
 
-      brandingNameInput.addEventListener('input', updateLivePreview);
-      brandingTaglineInput.addEventListener('input', updateLivePreview);
-      brandingColorPicker.addEventListener('input', (e) => {
-        brandingColorHex.value = e.target.value;
-        updateLivePreview();
-      });
-      brandingColorHex.addEventListener('input', (e) => {
-        brandingColorPicker.value = e.target.value;
-        updateLivePreview();
-      });
-
-      // Preset swatch clicks
+      document.getElementById('customizerTenantSelect')?.addEventListener('change', (e) => selectTenantForCustomizer(e.target.value));
+      brandingNameInput?.addEventListener('input', updateLivePreview);
+      brandingTaglineInput?.addEventListener('input', updateLivePreview);
+      brandingLogoInput?.addEventListener('input', updateLivePreview);
+      brandingColorPicker?.addEventListener('input', (e) => { brandingColorHex.value = e.target.value; updateLivePreview(); });
+      brandingColorHex?.addEventListener('input', (e) => { brandingColorPicker.value = e.target.value; updateLivePreview(); });
       document.querySelectorAll('.swatch-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('.swatch-btn').forEach(b => b.classList.remove('selected'));
@@ -778,108 +1285,329 @@
         });
       });
 
-      // Save Branding to Backend API
-      saveBrandingBtn.addEventListener('click', async () => {
+      document.getElementById('saveBrandingBtn')?.addEventListener('click', async () => {
         if (!selectedTenant) return;
-        saveBrandingBtn.disabled = true;
-        saveBrandingBtn.innerHTML = '<span>Deploying...</span>';
-
+        const btn = document.getElementById('saveBrandingBtn');
+        btn.disabled = true;
+        btn.textContent = 'Deploying...';
         const updatedConfig = {
           ...(selectedTenant.branding || {}),
           primary_color: brandingColorHex.value.trim(),
           tagline: brandingTaglineInput.value.trim(),
-          institution_name: brandingNameInput.value.trim()
+          institution_name: brandingNameInput.value.trim(),
+          logo_url: brandingLogoInput.value.trim() || null
         };
-
         try {
-          const res = await fetch(`/api/v1/tenants/${selectedTenant.id}`, {
-            method: 'PATCH',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${ownerToken}`
-            },
-            body: JSON.stringify({
-              name: brandingNameInput.value.trim(),
-              config_json: updatedConfig
-            })
+          const res = await authFetch(`/api/v1/tenants/${selectedTenant.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: brandingNameInput.value.trim(), config_json: updatedConfig })
           });
-
           if (res.ok) {
-            // Save branding to localStorage for instantaneous client reflection
             localStorage.setItem('proctor_tenant_branding', JSON.stringify(updatedConfig));
-            alert('Branding successfully updated and deployed to production!');
+            showToast('Branding deployed to production.');
             await loadTenants();
           } else {
-            // Fallback: Store locally
-            localStorage.setItem('proctor_tenant_branding', JSON.stringify(updatedConfig));
-            alert('Branding preview persisted successfully!');
+            const err = await res.json().catch(() => ({}));
+            showToast('Failed to deploy branding: ' + (err.detail || res.status), 'error');
           }
         } catch (e) {
-          localStorage.setItem('proctor_tenant_branding', JSON.stringify(updatedConfig));
-          alert('Branding preview persisted locally.');
+          showToast('Error: ' + e.message, 'error');
         } finally {
-          saveBrandingBtn.disabled = false;
-          saveBrandingBtn.innerHTML = '<span>Deploy Branding to Production</span>';
+          btn.disabled = false;
+          btn.textContent = 'Deploy Branding to Production';
         }
       });
 
-      // Modal Dialogs
-      openRegisterTenantBtn.addEventListener('click', () => registerModal.classList.add('show'));
-      closeRegisterModalBtn.addEventListener('click', () => registerModal.classList.remove('show'));
-      cancelRegisterBtn.addEventListener('click', () => registerModal.classList.remove('show'));
+      // Modals: Register Institution
+      const registerModal = document.getElementById('registerModal');
+      document.getElementById('openRegisterTenantBtn')?.addEventListener('click', () => registerModal?.classList.add('active'));
+      document.getElementById('closeRegisterModalBtn')?.addEventListener('click', () => registerModal?.classList.remove('active'));
+      document.getElementById('cancelRegisterBtn')?.addEventListener('click', () => registerModal?.classList.remove('active'));
 
-      // Register New Tenant Form Submit
-      registerTenantForm.addEventListener('submit', async (e) => {
+      document.getElementById('registerTenantForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const payload = {
           name: document.getElementById('regName').value.trim(),
           slug: document.getElementById('regSlug').value.trim().toLowerCase(),
           domain: document.getElementById('regDomain').value.trim() || null,
-          max_students: parseInt(document.getElementById('regMaxStudents').value) || 500,
+          max_students: parseInt(document.getElementById('regMaxStudents').value, 10) || 500,
           config_json: {
             features: {
               coding: document.getElementById('flagCoding').checked,
               biometrics: document.getElementById('flagBiometrics').checked,
-              audio: document.getElementById('flagAudio').checked,
+              screenShare: document.getElementById('flagScreenShare').checked,
               liveGrid: document.getElementById('flagLiveGrid').checked
             },
-            primary_color: '#4f46e5'
+            primary_color: '#1d4ed8'
           }
         };
-
         try {
-          const res = await fetch('/api/v1/tenants', {
+          const res = await authFetch('/api/v1/tenants', {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${ownerToken}`
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
           });
-          if (res.ok) {
-            alert(`Institution ${payload.name} successfully registered!`);
-            registerModal.classList.remove('show');
-            registerTenantForm.reset();
-            await loadTenants();
-          } else {
-            const err = await res.json();
-            alert(`Failed to create institution: ${err.detail || 'Error'}`);
-          }
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'Error creating institution');
+          registerModal?.classList.remove('active');
+          document.getElementById('registerTenantForm').reset();
+          showToast(`Institution "${payload.name}" registered.`);
+          await refreshAll();
         } catch (err) {
-          alert(`Network error creating institution: ${err.message}`);
+          showToast(err.message, 'error');
         }
       });
 
-      // Window Exports
+      // Modals: Provision User (Auto 10-Char Password)
+      const provisionModal = document.getElementById('provisionUserModal');
+      const provRoleSelect = document.getElementById('provRoleSelect');
+      const provStudentFields = document.getElementById('provStudentFields');
+
+      function openProvisionModal() {
+        const hTenant = document.getElementById('hierarchyTenantSelect')?.value;
+        if (hTenant) document.getElementById('provTenantSelect').value = hTenant;
+        provisionModal?.classList.add('active');
+      }
+      document.getElementById('openProvisionUserBtn')?.addEventListener('click', openProvisionModal);
+      document.getElementById('heroProvisionUserBtn')?.addEventListener('click', openProvisionModal);
+      document.getElementById('closeProvisionModalBtn')?.addEventListener('click', () => provisionModal?.classList.remove('active'));
+      document.getElementById('cancelProvisionBtn')?.addEventListener('click', () => provisionModal?.classList.remove('active'));
+      provRoleSelect?.addEventListener('change', () => {
+        provStudentFields.style.display = provRoleSelect.value === 'student' ? 'grid' : 'none';
+      });
+
+      document.getElementById('provisionUserForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const customPw = document.getElementById('provCustomPassword').value.trim();
+        const payload = {
+          tenant_id: document.getElementById('provTenantSelect').value,
+          role: provRoleSelect.value,
+          full_name: document.getElementById('provFullName').value.trim(),
+          email: document.getElementById('provEmail').value.trim(),
+          password: customPw || null,
+          enrollment_id: provRoleSelect.value === 'student' ? (document.getElementById('provEnrollmentId').value.trim() || null) : null,
+          department: provRoleSelect.value === 'student' ? (document.getElementById('provDepartment').value.trim() || null) : null
+        };
+        try {
+          const res = await authFetch('/api/v1/users', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'Could not provision user');
+          provisionModal?.classList.remove('active');
+          document.getElementById('provisionUserForm').reset();
+          provStudentFields.style.display = 'none';
+          showGeneratedCredsModal('Account Created (10-Char Password)', data.user.email, data.generated_password);
+          await refreshAll();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+
+      // Modals: Password Override & Generated Credentials Display
+      const overrideModal = document.getElementById('overridePasswordModal');
+      document.getElementById('closeOverrideModalBtn')?.addEventListener('click', () => overrideModal?.classList.remove('active'));
+      document.getElementById('cancelOverrideBtn')?.addEventListener('click', () => overrideModal?.classList.remove('active'));
+
+      document.getElementById('overridePasswordForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const uid = document.getElementById('overrideTargetUserId').value;
+        const customPw = document.getElementById('overrideNewPasswordInput').value.trim();
+        try {
+          const res = await authFetch(`/api/v1/users/${uid}/reset-password`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ new_password: customPw || null })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'Password override failed');
+          overrideModal?.classList.remove('active');
+          document.getElementById('overrideNewPasswordInput').value = '';
+          showGeneratedCredsModal('Password Overridden', data.email, data.generated_password);
+          await loadAuditLogs();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+
+      const credsModal = document.getElementById('generatedCredsModal');
+      function showGeneratedCredsModal(title, email, password) {
+        document.getElementById('credsModalTitle').textContent = title;
+        document.getElementById('credsEmailVal').textContent = email;
+        document.getElementById('credsPasswordVal').textContent = password;
+        document.getElementById('copyCredsBtn').textContent = 'Copy';
+        credsModal?.classList.add('active');
+      }
+      document.getElementById('copyCredsBtn')?.addEventListener('click', async () => {
+        const pw = document.getElementById('credsPasswordVal').textContent;
+        try {
+          await navigator.clipboard.writeText(pw);
+          document.getElementById('copyCredsBtn').textContent = 'Copied';
+        } catch (e) {}
+      });
+      document.getElementById('closeCredsModalBtn')?.addEventListener('click', () => credsModal?.classList.remove('active'));
+
+      // Local Table Filter + Global Command Search (Decoupled)
+      document.getElementById('tenantSearchInput')?.addEventListener('input', renderTenantsTable);
+
+      const OWNER_NAV_COMMANDS = [
+        { type: 'view', id: 'institutions', iconText: 'IN', title: 'Institutions Governance', subtitle: 'Approve, suspend, and inspect licensed universities' },
+        { type: 'view', id: 'hierarchy', iconText: 'HR', title: 'Hierarchy & Users', subtitle: 'Provision 10-char accounts and override passwords' },
+        { type: 'view', id: 'customizer', iconText: 'WL', title: 'White-Label Studio', subtitle: 'Customize university logos, colors, and portal preview' },
+        { type: 'view', id: 'auditLogs', iconText: 'AL', title: 'Global Audit Logs', subtitle: 'Immutable trail of security and administrative events' },
+        { type: 'view', id: 'telemetry', iconText: 'TL', title: 'Platform Telemetry', subtitle: 'API health, database status, and activity counters' }
+      ];
+
+      window.proctorUI?.bindGlobalSearch({
+        input: document.getElementById('globalSearchInput'),
+        panel: document.getElementById('ownerGlobalSearchPanel'),
+        backdrop: document.getElementById('globalSearchBackdrop'),
+        getResults: (rawQuery) => {
+          const q = rawQuery.toLowerCase();
+          const groups = [];
+
+          // 1. Institutions
+          const instMatches = tenants.filter(t =>
+            !q ||
+            (t.name || '').toLowerCase().includes(q) ||
+            (t.slug || '').toLowerCase().includes(q) ||
+            (t.domain || '').toLowerCase().includes(q)
+          ).slice(0, q ? 6 : 3).map(t => ({
+            type: 'tenant',
+            id: t.id,
+            iconText: (t.name || 'U').charAt(0).toUpperCase(),
+            title: t.name,
+            subtitle: `slug: ${t.slug} • ${t.user_count ?? 0} users • ${(t.max_students || 500).toLocaleString()} seats`,
+            statusText: t.is_active ? 'ACTIVE' : 'SUSPENDED',
+            badgeClass: t.is_active ? 'badge-active' : 'badge-flagged'
+          }));
+          if (instMatches.length) groups.push({ group: 'Institutions', items: instMatches });
+
+          // 2. Hierarchy Users (if loaded)
+          const hUsers = currentHierarchy
+            ? [...(currentHierarchy.admins || []), ...(currentHierarchy.teachers || []), ...(currentHierarchy.students || [])]
+            : [];
+          const userMatches = hUsers.filter(u =>
+            !q ||
+            (u.full_name || '').toLowerCase().includes(q) ||
+            (u.email || '').toLowerCase().includes(q) ||
+            (u.enrollment_id || '').toLowerCase().includes(q) ||
+            (u.role || '').toLowerCase().includes(q)
+          ).slice(0, q ? 6 : 2).map(u => ({
+            type: 'user',
+            id: u.id,
+            email: u.email,
+            tenantId: currentHierarchy?.tenant?.id,
+            iconText: (u.full_name || u.email || 'U').charAt(0).toUpperCase(),
+            title: u.full_name || u.email,
+            subtitle: `${u.email}${u.enrollment_id ? ' • ' + u.enrollment_id : ''} • ${currentHierarchy?.tenant?.name || ''}`,
+            statusText: u.role === 'super_admin' ? 'ADMIN' : String(u.role || '').toUpperCase(),
+            badgeClass: 'badge-completed'
+          }));
+          if (userMatches.length) groups.push({ group: 'Users in Active Hierarchy', items: userMatches });
+
+          // 3. Global Audit Logs
+          const auditMatches = auditLogsCache.filter(l =>
+            !q ||
+            (l.action || '').toLowerCase().includes(q) ||
+            (l.actor_email || '').toLowerCase().includes(q) ||
+            JSON.stringify(l.details || {}).toLowerCase().includes(q)
+          ).slice(0, q ? 5 : 2).map(l => ({
+            type: 'audit',
+            id: l.id,
+            action: l.action,
+            iconText: 'LOG',
+            title: l.action,
+            subtitle: `${l.actor_email || 'System'} • ${l.resource_type || '--'} • ${l.created_at ? new Date(l.created_at).toLocaleTimeString() : ''}`,
+            statusText: 'AUDIT',
+            badgeClass: 'badge-warning'
+          }));
+          if (auditMatches.length) groups.push({ group: 'Global Audit Events', items: auditMatches });
+
+          // 4. Console Sections
+          const navMatches = OWNER_NAV_COMMANDS.filter(n =>
+            !q || n.title.toLowerCase().includes(q) || n.subtitle.toLowerCase().includes(q)
+          ).slice(0, q ? 4 : 4);
+          if (navMatches.length) groups.push({ group: 'Console Sections', items: navMatches });
+
+          return groups;
+        },
+        onSelect: (item) => {
+          if (item.type === 'tenant') {
+            window.ownerApp.openHierarchy(item.id);
+          } else if (item.type === 'user') {
+            if (item.tenantId) {
+              const sel = document.getElementById('hierarchyTenantSelect');
+              if (sel) sel.value = item.tenantId;
+            }
+            const hInput = document.getElementById('hierarchySearchInput');
+            if (hInput) hInput.value = item.email;
+            switchView('hierarchy');
+          } else if (item.type === 'audit') {
+            const af = document.getElementById('auditActionFilter');
+            if (af && [...af.options].some(o => o.value === item.action)) af.value = item.action;
+            switchView('auditLogs');
+          } else if (item.type === 'view') {
+            switchView(item.id);
+          }
+        }
+      });
+
+      // Global Actions
       window.ownerApp = {
         selectForCustomizing: (id) => {
-          switchTab(tabCustomizer, viewCustomizerSection);
+          switchView('customizer');
           selectTenantForCustomizer(id);
+        },
+        openHierarchy: (id) => {
+          const sel = document.getElementById('hierarchyTenantSelect');
+          if (sel) sel.value = id;
+          switchView('hierarchy');
+        },
+        toggleTenantStatus: async (id, approve) => {
+          const action = approve ? 'approve' : 'suspend';
+          try {
+            const res = await authFetch(`/api/v1/tenants/${id}/${action}`, { method: 'POST' });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || 'Action failed');
+            showToast(approve ? 'Institution approved and activated.' : 'Institution suspended.');
+            await refreshAll();
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        },
+        openOverrideModal: (uid, email) => {
+          document.getElementById('overrideTargetUserId').value = uid;
+          document.getElementById('overrideTargetLabel').textContent = email;
+          document.getElementById('overrideNewPasswordInput').value = '';
+          overrideModal?.classList.add('active');
+        },
+        toggleUserStatus: async (uid, isActive) => {
+          try {
+            const res = await authFetch(`/api/v1/users/${uid}/status`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ is_active: isActive })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || 'Status update failed');
+            showToast(isActive ? 'User account activated.' : 'User account suspended.');
+            await refreshAll();
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
         }
       };
 
-      // Initialization
-      loadTenants();
+      // Boot
+      if (ownerToken) {
+        refreshAll();
+      } else {
+        showOwnerLogin('');
+      }
     })();
   </script>
 </body>

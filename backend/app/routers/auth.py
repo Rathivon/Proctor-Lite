@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from backend.app.config import settings
 from backend.app.core.database import get_db
 from backend.app.core.auth import (
-    verify_password, create_access_token, create_refresh_token,
+    verify_password, hash_password, create_access_token, create_refresh_token,
     decode_token, get_current_user
 )
 from backend.app.core.audit import log_audit_action
@@ -177,3 +177,43 @@ def refresh_access_token(payload: RefreshRequest, db: Session = Depends(get_db))
         "token_type": "bearer",
         "expires_in_seconds": settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
     }
+
+
+class ChangeOwnPasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+
+@router.post("/change-password")
+def change_own_password(
+    payload: ChangeOwnPasswordRequest,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Allows any authenticated user to change their own password cleanly."""
+    if not verify_password(payload.current_password, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Current password is incorrect."
+        )
+    clean_new = payload.new_password.strip()
+    if len(clean_new) < 8:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password must be at least 8 characters."
+        )
+
+    current_user.password_hash = hash_password(clean_new)
+    db.commit()
+
+    log_audit_action(
+        db,
+        action="auth.password_changed",
+        actor_user=current_user,
+        resource_type="user",
+        resource_id=current_user.id,
+        details_json={"email": current_user.email},
+        request=request
+    )
+    return {"status": "success", "message": "Password updated successfully."}

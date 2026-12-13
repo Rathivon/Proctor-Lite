@@ -37,16 +37,28 @@ def generate_report_html(session: Dict[str, Any], events: List[Dict[str, Any]], 
 
         thumb_html = "None"
         if img_path:
-            # Map URL path /evidence/session_id/xxx.jpg to local file path
+            # Read evidence bytes from local disk OR Cloudflare R2 S3 adapter
+            raw_img = None
             rel_path = img_path.lstrip("/")
             full_path = os.path.join(base_dir, rel_path)
-            if os.path.exists(full_path):
+            if os.path.isfile(full_path):
                 try:
                     with open(full_path, "rb") as f:
-                        b64_data = base64.b64encode(f.read()).decode("utf-8")
-                        thumb_html = f'<img src="data:image/jpeg;base64,{b64_data}" style="max-width:140px; max-height:100px; border-radius:4px; border:1px solid #ccc;" alt="Evidence" />'
+                        raw_img = f.read()
                 except Exception:
-                    thumb_html = f'<a href="{img_path}" target="_blank">View Image</a>'
+                    raw_img = None
+            if raw_img is None:
+                try:
+                    from backend.app.core.storage import evidence_storage
+                    raw_img = evidence_storage.get_bytes(rel_path)
+                except Exception:
+                    raw_img = None
+
+            if raw_img:
+                b64_data = base64.b64encode(raw_img).decode("utf-8")
+                thumb_html = f'<img src="data:image/jpeg;base64,{b64_data}" style="max-width:140px; max-height:100px; border-radius:4px; border:1px solid #ccc;" alt="Evidence" />'
+            else:
+                thumb_html = f'<a href="{img_path}" target="_blank">View Image</a>'
 
         sev_badge = f'<span style="padding:2px 8px; border-radius:12px; font-weight:bold; font-size:12px; background-color: {"#fef2f2" if sev=="high" or sev=="critical" else "#fffbe6"}; color: {"#991b1b" if sev=="high" or sev=="critical" else "#854d0e"}; border: 1px solid {"#fca5a5" if sev=="high" or sev=="critical" else "#fde047"};">{sev.upper()}</span>'
 

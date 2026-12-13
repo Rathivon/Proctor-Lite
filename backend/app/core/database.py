@@ -11,11 +11,12 @@ engine_kwargs = {}
 if settings.DATABASE_URL.startswith("sqlite"):
     connect_args = {"check_same_thread": False}
 else:
-    # PostgreSQL connection pooling
+    # Lean PostgreSQL pool tailored for Supabase Session Pooler & 512 MB Render containers
     engine_kwargs = {
-        "pool_size": 10,
-        "max_overflow": 20,
-        "pool_pre_ping": True
+        "pool_size": 5,
+        "max_overflow": 5,
+        "pool_recycle": 300,
+        "pool_pre_ping": True,
     }
 
 engine = create_engine(

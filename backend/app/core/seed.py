@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.abspath("."))
 import json
 from datetime import datetime, timezone, timedelta
 from sqlalchemy.orm import Session
+from backend.app.config import settings
 from backend.app.core.database import SessionLocal, init_db_models
 from backend.app.core.auth import hash_password
 from backend.app.models.tenant import Tenant
@@ -14,7 +15,11 @@ from backend.app.models.session import SessionModel, EventModel
 from backend.app.models.audit import AuditLog
 
 def seed_enterprise_data(db: Session = None):
-    """Seeds clean, realistic university multi-tenant demonstration data."""
+    """
+    Bootstraps Platform Owner cleanly. Demo universities (Apex & Horizon), demo staff,
+    and sample exams are seeded ONLY when settings.seed_sample_data_enabled is True
+    (local SQLite / Docker Compose dev / pytest), keeping cloud Supabase clean.
+    """
     init_db_models()
     close_session = False
     if db is None:
@@ -23,22 +28,30 @@ def seed_enterprise_data(db: Session = None):
 
     try:
         # Check if already seeded
-        existing_owner = db.query(User).filter(User.role == "owner").first()
-        if existing_owner:
-            print("[INFO] Enterprise data already seeded. Skipping duplicate seeding.")
+        owner = db.query(User).filter(User.role == "owner").first()
+        if not owner:
+            print("[*] Bootstrapping Platform Owner account...")
+            owner = User(
+                email=settings.OWNER_EMAIL,
+                password_hash=hash_password(settings.OWNER_PASSWORD),
+                full_name="Platform Owner",
+                role="owner",
+                is_active=True,
+                is_verified=True
+            )
+            db.add(owner)
+            db.flush()
+
+        if not settings.seed_sample_data_enabled:
+            db.commit()
+            print("[INFO] Cloud/Production clean mode: Owner account ready (sample demo institutions skipped).")
             return
 
-        print("[*] Seeding Platform Owner account...")
-        owner = User(
-            email="owner@proctorlite.com",
-            password_hash=hash_password("OwnerMaster2026!"),
-            full_name="Platform Owner",
-            role="owner",
-            is_active=True,
-            is_verified=True
-        )
-        db.add(owner)
-        db.flush()
+        existing_tenant = db.query(Tenant).first()
+        if existing_tenant:
+            db.commit()
+            print("[INFO] Enterprise sample data already present. Skipping duplicate seeding.")
+            return
 
         # =====================================================================
         # TENANT 1: Apex Institute of Technology

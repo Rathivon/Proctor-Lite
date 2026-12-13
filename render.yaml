@@ -1,0 +1,53 @@
+services:
+  - type: web
+    name: proctorlite-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: SEED_SAMPLE_DATA
+        value: "false"
+      - key: STORAGE_BACKEND
+        value: s3
+      - key: S3_BUCKET_NAME
+        value: proctorlite-evidence
+      - key: S3_REGION
+        value: auto
+      - key: RETENTION_DAYS_EVENTS
+        value: "30"
+      - key: RETENTION_DAYS_SESSIONS
+        value: "90"
+      - key: RETENTION_DAYS_AUDIT_LOGS
+        value: "180"
+      - key: RETENTION_DAYS_EVIDENCE
+        value: "15"
+      - key: RETENTION_DAYS_REJECTED_VERIFICATION
+        value: "7"
+      - key: LIVE_FRAME_TTL_SECONDS
+        value: "15"
+      - key: MAX_LIVE_FRAMES_RAM
+        value: "100"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: OWNER_EMAIL
+        sync: false
+      - key: OWNER_PASSWORD
+        sync: false

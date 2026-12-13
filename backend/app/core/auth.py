@@ -1,4 +1,5 @@
 import os
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional, List, Any
 import jwt
@@ -14,6 +15,13 @@ from backend.app.models.tenant import Tenant
 
 ph = PasswordHasher()
 security_bearer = HTTPBearer(auto_error=False)
+
+# Unambiguous alphanumeric alphabet for 10-character provisioned passwords
+_PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789"
+
+def generate_random_password(length: int = 10) -> str:
+    """Generates a cryptographically random 10-character alphanumeric password."""
+    return "".join(secrets.choice(_PASSWORD_ALPHABET) for _ in range(length))
 
 def hash_password(password: str) -> str:
     """Hashes a password using Argon2id with memory-hard parameters."""
@@ -70,86 +78,97 @@ def decode_token(token: str) -> dict:
             headers={"WWW-Authenticate": "Bearer"}
         )
 
-ADMIN_STATIC_PASSWORDS = {
-    "newsecretpassword123",
-    "Admin1310",
-    "adminsecret",
-    "bETU@1310",
-}
+def _is_dev_legacy_admin_credential(token_value: str) -> bool:
+    """
+    Allows direct configured admin/owner password Bearer usage ONLY in non-production
+    environments (for local test suites & backward-compatible dev scripts).
+    Never accepts arbitrary prefixes like 'adm_' or static backdoor strings.
+    """
+    if settings.is_production:
+        return False
+    admin_pw = os.getenv("ADMIN_PASSWORD") or getattr(settings, "admin_password", None) or "newsecretpassword123"
+    owner_pw = os.getenv("OWNER_PASSWORD") or getattr(settings, "OWNER_PASSWORD", "OwnerMaster2026!")
+    return bool(token_value) and (
+        secrets.compare_digest(token_value, admin_pw) or
+        secrets.compare_digest(token_value, owner_pw)
+    )
+
+def _get_or_bootstrap_owner(db: Session) -> User:
+    owner = db.query(User).filter(User.role == "owner").first()
+    if not owner:
+        owner_pw = os.getenv("OWNER_PASSWORD") or getattr(settings, "OWNER_PASSWORD", "OwnerMaster2026!")
+        owner = User(
+            id="sys-owner-master",
+            email=getattr(settings, "OWNER_EMAIL", "owner@proctorlite.com"),
+            password_hash=hash_password(owner_pw),
+            full_name="Platform Owner",
+            role="owner",
+            is_active=True,
+            is_verified=True
+        )
+        db.add(owner)
+        db.commit()
+        db.refresh(owner)
+    return owner
 
 def get_current_user(
     auth: Optional[HTTPAuthorizationCredentials] = Depends(security_bearer),
     db: Session = Depends(get_db)
 ) -> User:
-    """FastAPI dependency: Authenticates user via Bearer JWT or administrative token."""
+    """FastAPI dependency: Authenticates user strictly via signed Bearer JWT (or dev admin env password in non-prod)."""
     if not auth or not auth.credentials:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required. Missing Bearer token.",
             headers={"WWW-Authenticate": "Bearer"}
         )
-    
-    # Administrative Token Bypass: Allows admin panel & owner tools seamless access as Owner
-    admin_pw = os.getenv("ADMIN_PASSWORD") or "newsecretpassword123"
-    owner_pw = getattr(settings, "OWNER_PASSWORD", "OwnerMaster2026!")
-    if (
-        auth.credentials in ADMIN_STATIC_PASSWORDS or
-        auth.credentials == admin_pw or
-        auth.credentials == owner_pw or
-        (isinstance(auth.credentials, str) and auth.credentials.startswith("adm_"))
-    ):
-        owner = db.query(User).filter(User.role == "owner").first()
-        if not owner:
-            owner = User(
-                id="sys-owner-master",
-                email="owner@proctorlite.com",
-                password_hash=hash_password(owner_pw),
-                full_name="Platform Owner",
-                role="owner",
-                is_active=True,
-                is_verified=True
-            )
-            db.add(owner)
-            db.commit()
-            db.refresh(owner)
-        return owner
+
+    if _is_dev_legacy_admin_credential(auth.credentials):
+        return _get_or_bootstrap_owner(db)
 
     payload = decode_token(auth.credentials)
+    if payload.get("type") not in (None, "access"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token type: access token required.",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
+
     user_id: Optional[str] = payload.get("sub")
     if not user_id:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token payload invalid: missing subject claim."
         )
-    
+
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User associated with token no longer exists."
         )
-    
+
     if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="User account is deactivated."
         )
-    
+
     return user
 
 def get_optional_user(
     auth: Optional[HTTPAuthorizationCredentials] = Depends(security_bearer),
     db: Session = Depends(get_db)
 ) -> Optional[User]:
-    """FastAPI dependency: Returns User if valid Bearer token provided, else None."""
+    """FastAPI dependency: Returns User if valid Bearer JWT provided, else None."""
     if not auth or not auth.credentials:
         return None
-    admin_pw = os.getenv("ADMIN_PASSWORD") or "newsecretpassword123"
-    owner_pw = getattr(settings, "OWNER_PASSWORD", "OwnerMaster2026!")
-    if auth.credentials in ADMIN_STATIC_PASSWORDS or auth.credentials == admin_pw or auth.credentials == owner_pw:
+    if _is_dev_legacy_admin_credential(auth.credentials):
         return db.query(User).filter(User.role == "owner").first()
     try:
         payload = decode_token(auth.credentials)
+        if payload.get("type") not in (None, "access"):
+            return None
         user_id = payload.get("sub")
         if not user_id:
             return None
