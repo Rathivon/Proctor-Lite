@@ -49,7 +49,13 @@ export const AdminConsole: React.FC = () => {
   const [loginBusy, setLoginBusy] = useState(false);
 
   // Navigation & policy
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTabState] = useState<string>(
+    () => localStorage.getItem('proctor_admin_tab') || 'dashboard'
+  );
+  const setActiveTab = useCallback((tab: string) => {
+    setActiveTabState(tab);
+    localStorage.setItem('proctor_admin_tab', tab);
+  }, []);
   const [policy, setPolicy] = useState<TenantPolicy>(preview?.policy || DEFAULT_POLICY);
   const [tenantName, setTenantName] = useState<string>(preview?.tenantName || 'Campus Admin Center');
 
@@ -230,7 +236,7 @@ export const AdminConsole: React.FC = () => {
       if (!['owner', 'super_admin', 'teacher'].includes(data.user?.role)) {
         throw new Error('Administrative or Instructor privileges required.');
       }
-      setAdminAuth(data.access_token, data.user);
+      setAdminAuth(data.access_token, data.user, data.refresh_token);
       setLoginPw('');
       toast(`Signed in as ${data.user.full_name} (${data.user.role})`);
     } catch (err: any) {

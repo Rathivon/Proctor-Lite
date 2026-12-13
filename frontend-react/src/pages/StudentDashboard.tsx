@@ -7,18 +7,21 @@ import type { SessionItem } from '../lib/types';
 export const StudentDashboard: React.FC = () => {
   const { theme, toggleTheme, setPortal, toast } = useAppContext();
 
-  const [email, setEmail] = useState(localStorage.getItem('proctor_student_email') || 'alex@example.com');
-  const [roll, setRoll] = useState(localStorage.getItem('proctor_student_roll') || 'STU-1001');
+  const [email, setEmail] = useState(localStorage.getItem('proctor_student_email') || '');
+  const [roll, setRoll] = useState(localStorage.getItem('proctor_student_roll') || '');
   const [token, setToken] = useState(localStorage.getItem('proctor_student_token') || '');
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [flagModalSession, setFlagModalSession] = useState<SessionItem | null>(null);
 
   const loadDashboard = useCallback(async () => {
+    if (!token && (!email.trim() || !roll.trim())) {
+      return;
+    }
     setLoading(true);
     try {
       let activeTok = token;
-      if (!activeTok && email) {
+      if (!activeTok && email.trim() && roll.trim()) {
         const loginRes = await apiFetch<any>('/api/student/login', {
           method: 'POST',
           body: JSON.stringify({ email: email.trim(), roll_number: roll.trim() }),
@@ -26,6 +29,8 @@ export const StudentDashboard: React.FC = () => {
         activeTok = loginRes.token;
         setToken(activeTok);
         localStorage.setItem('proctor_student_token', activeTok);
+        localStorage.setItem('proctor_student_email', email.trim());
+        localStorage.setItem('proctor_student_roll', roll.trim());
       }
       const res = await apiFetch<any>('/api/student/dashboard', { token: activeTok });
       setData(res);
@@ -80,6 +85,24 @@ export const StudentDashboard: React.FC = () => {
             <RefreshCw size={14} />
             <span>Refresh</span>
           </button>
+          {token && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ color: 'var(--accent-rose)' }}
+              onClick={() => {
+                localStorage.removeItem('proctor_student_token');
+                localStorage.removeItem('proctor_student_email');
+                localStorage.removeItem('proctor_student_roll');
+                setToken('');
+                setData(null);
+                toast('Signed out of Student Dashboard', 'info');
+                setPortal('student', { replace: true });
+              }}
+            >
+              Sign Out
+            </button>
+          )}
           <button type="button" className="theme-toggle-btn" onClick={toggleTheme}>
             {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
           </button>

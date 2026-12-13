@@ -19,6 +19,14 @@ export function wsUrl(path: string): string {
   return `${proto}//${window.location.host}${clean}`;
 }
 
+export type AuthRefreshHandler = (expiredToken: string) => Promise<string | null>;
+
+let _authRefreshHandler: AuthRefreshHandler | null = null;
+
+export function registerAuthRefresher(handler: AuthRefreshHandler | null): void {
+  _authRefreshHandler = handler;
+}
+
 export interface ApiRequestOptions extends RequestInit {
   token?: string | null;
   preview?: PreviewContextState | null;
@@ -27,28 +35,46 @@ export interface ApiRequestOptions extends RequestInit {
 
 export async function apiFetch<T = any>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { token, preview, tenantSlugOrId, headers, ...rest } = options;
-  const reqHeaders: Record<string, string> = {
-    ...(headers as Record<string, string>),
+  const makeHeaders = (activeToken?: string | null): Record<string, string> => {
+    const reqHeaders: Record<string, string> = {
+      ...(headers as Record<string, string>),
+    };
+    if (!(rest.body instanceof FormData) && !reqHeaders['Content-Type'] && rest.body !== undefined) {
+      reqHeaders['Content-Type'] = 'application/json';
+    }
+    if (activeToken) {
+      reqHeaders['Authorization'] = `Bearer ${activeToken}`;
+    }
+    if (preview?.tenantId) {
+      reqHeaders['X-Preview-Tenant-ID'] = preview.tenantId;
+      reqHeaders['X-Preview-Mode'] = preview.mode || 'read_only';
+    }
+    if (tenantSlugOrId) {
+      reqHeaders['X-Tenant-Slug'] = tenantSlugOrId;
+    }
+    return reqHeaders;
   };
 
-  if (!(rest.body instanceof FormData) && !reqHeaders['Content-Type'] && rest.body !== undefined) {
-    reqHeaders['Content-Type'] = 'application/json';
-  }
-  if (token) {
-    reqHeaders['Authorization'] = `Bearer ${token}`;
-  }
-  if (preview?.tenantId) {
-    reqHeaders['X-Preview-Tenant-ID'] = preview.tenantId;
-    reqHeaders['X-Preview-Mode'] = preview.mode || 'read_only';
-  }
-  if (tenantSlugOrId) {
-    reqHeaders['X-Tenant-Slug'] = tenantSlugOrId;
-  }
-
-  const res = await fetch(apiUrl(path), {
+  let res = await fetch(apiUrl(path), {
     ...rest,
-    headers: reqHeaders,
+    headers: makeHeaders(token),
   });
+
+  if (
+    res.status === 401 &&
+    token &&
+    _authRefreshHandler &&
+    !path.startsWith('/api/v1/auth/login') &&
+    !path.startsWith('/api/v1/auth/refresh')
+  ) {
+    const freshToken = await _authRefreshHandler(token).catch(() => null);
+    if (freshToken) {
+      res = await fetch(apiUrl(path), {
+        ...rest,
+        headers: makeHeaders(freshToken),
+      });
+    }
+  }
 
   if (!res.ok) {
     let detail = `HTTP ${res.status}`;

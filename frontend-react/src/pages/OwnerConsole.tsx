@@ -64,7 +64,13 @@ export const OwnerConsole: React.FC = () => {
   const [loginPw, setLoginPw] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<string>('institutions');
+  const [activeTab, setActiveTabState] = useState<string>(
+    () => localStorage.getItem('proctor_owner_tab') || 'institutions'
+  );
+  const setActiveTab = useCallback((tab: string) => {
+    setActiveTabState(tab);
+    localStorage.setItem('proctor_owner_tab', tab);
+  }, []);
   const [tenants, setTenants] = useState<TenantSummary[]>([]);
   const [instFilter, setInstFilter] = useState('');
   const [instStatusFilter, setInstStatusFilter] = useState<'all' | 'active' | 'suspended'>('all');
@@ -167,7 +173,7 @@ export const OwnerConsole: React.FC = () => {
       if (data.user?.role !== 'owner') {
         throw new Error('Platform Owner privileges required to access Owner Studio.');
       }
-      setOwnerAuth(data.access_token, data.user);
+      setOwnerAuth(data.access_token, data.user, data.refresh_token);
       setLoginPw('');
       toast('Signed in to Platform Owner Studio');
     } catch (err: any) {

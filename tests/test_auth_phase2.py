@@ -74,3 +74,16 @@ def test_auth_login_endpoints():
     res_me = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {owner_token}"})
     assert res_me.status_code == 200
     assert res_me.json()["email"] == "owner@proctorlite.com"
+
+    # 7. Stateless browser refresh_token issuance & rotation
+    assert "refresh_token" in data and data["refresh_token"]
+    res_ref = client.post("/api/v1/auth/refresh", json={"refresh_token": data["refresh_token"]})
+    assert res_ref.status_code == 200
+    ref_body = res_ref.json()
+    assert ref_body["access_token"]
+    assert ref_body["refresh_token"]
+    assert ref_body["user"]["role"] == "owner"
+
+    # Passing access_token to /refresh must fail
+    res_bad_ref = client.post("/api/v1/auth/refresh", json={"refresh_token": owner_token})
+    assert res_bad_ref.status_code == 400

@@ -22,6 +22,7 @@ class LoginRequest(BaseModel):
 
 class TokenResponse(BaseModel):
     access_token: str
+    refresh_token: Optional[str] = None
     token_type: str = "bearer"
     expires_in_seconds: int
     user: Dict[str, Any]
@@ -84,6 +85,7 @@ def login_user(payload: LoginRequest, request: Request, db: Session = Depends(ge
     }
 
     access_token = create_access_token(token_payload)
+    refresh_token = create_refresh_token(token_payload)
 
     # Log successful login
     log_audit_action(
@@ -112,6 +114,7 @@ def login_user(payload: LoginRequest, request: Request, db: Session = Depends(ge
 
     return {
         "access_token": access_token,
+        "refresh_token": refresh_token,
         "token_type": "bearer",
         "expires_in_seconds": settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         "user": user_data,
@@ -172,10 +175,20 @@ def refresh_access_token(payload: RefreshRequest, db: Session = Depends(get_db))
     }
 
     new_access = create_access_token(token_payload)
+    new_refresh = create_refresh_token(token_payload)
     return {
         "access_token": new_access,
+        "refresh_token": new_refresh,
         "token_type": "bearer",
-        "expires_in_seconds": settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+        "expires_in_seconds": settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        "user": {
+            "id": user.id,
+            "email": user.email,
+            "full_name": user.full_name,
+            "role": user.role,
+            "tenant_id": user.tenant_id,
+            "is_verified": user.is_verified,
+        },
     }
 
 

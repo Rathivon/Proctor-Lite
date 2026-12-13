@@ -8,6 +8,14 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/v1/health
     autoDeploy: true
+    buildFilter:
+      paths:
+        - backend/**
+        - alembic/**
+        - alembic.ini
+        - Dockerfile
+        - requirements.txt
+        - render.yaml
     envVars:
       - key: ENVIRONMENT
         value: production
