@@ -33,7 +33,7 @@ Run both Student and Admin services simultaneously on dedicated ports:
 ```bash
 python run_servers.py
 ```
-- **Student Portal & Dashboard**: [](https://aegivon-proctor.vercel.app/student)]
+- **Student Portal & Dashboard**: [(https://aegivon-proctor.vercel.app/student)]
 - **Admin Proctoring Dashboard**: [(https://aegivon-proctor.vercel.app/admin))]
 
 ### Independent Server Commands
