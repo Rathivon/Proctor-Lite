@@ -33,7 +33,7 @@ Run both Student and Admin services simultaneously on dedicated ports:
 ```bash
 python run_servers.py
 ```
-- **Student Portal & Dashboard**: [http://localhost:8000](http://localhost:8000)
+- **Student Portal & Dashboard**: [[http://localhost:8000](https://aegivon-proctor.vercel.app/student)]
 - **Admin Proctoring Dashboard**: [http://localhost:8001](http://localhost:8001)
 
 ### Independent Server Commands
